@@ -117,7 +117,7 @@ export const contacts = [
 ];
 
 // Drop a licensed track into /public/assets/music and set the path — the button hides while null.
-export const music = '/assets/music/the-rose.mp3'; // drop your licensed MP3 here; until then the built-in veena melody plays
+export const music = '/assets/music/nadaswaram.mp3'; // drop your licensed MP3 here; until then the built-in veena melody plays
 
 export const eventById = Object.fromEntries(events.map((e) => [e.id, e]));
 

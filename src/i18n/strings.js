@@ -26,7 +26,7 @@ const en = {
     closing: 'Your presence and blessings would make our celebration truly complete.',
     note: 'Our daughter’s wedding ceremony will take place in Ballari on 14th February 2027, in the presence of close family.',
     signoff: 'With love and warm regards,',
-    signers: 'Mr. & Mrs. Alagaratnam Mayuran',
+    signers: 'Mr. & Mrs. Mayuran',
   },
   countdownTitle: 'Counting down to forever',
   units: { days: 'Days', hours: 'Hours', minutes: 'Minutes', seconds: 'Seconds' },

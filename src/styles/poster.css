@@ -23,3 +23,6 @@
   .pst-print { display: none; }
   .pst-page { width: 210mm; height: 297mm; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+.pst-mono { font-family: var(--display); font-size: clamp(28px, 6vw, 52px); color: #5a1d3a; }
+.pst-mono i { font-style: italic; color: #c9972f; margin: 0 .06em; }

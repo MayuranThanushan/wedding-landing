@@ -13,6 +13,7 @@ import MusicButton from '../components/MusicButton.jsx';
 import PetalRain, { petalShower } from '../components/shell/PetalRain.jsx';
 import '../styles/invitation.css';
 import '../styles/shell.css';
+import '../styles/motion.css';
 
 const SECTIONS = ['invitation', 'venues', 'rsvp', 'photos'];
 const RECEPTION = ALL_EVENTS.filter((e) => e.id === mainEventId);

@@ -15,7 +15,7 @@ export default function Poster() {
     <div className="pst">
       <button className="pst-print" onClick={() => window.print()}>🖨 Print this poster</button>
       <div className="pst-page">
-        <img className="pst-ganesha" src="/assets/art/ganesha-pink.webp" alt="" />
+        <span className="pst-mono" aria-hidden="true">G<i>&amp;</i>R</span>
         <p className="pst-kicker">Welcome to the wedding reception of</p>
         <h1 className="pst-names">Gayathiri <i>&amp;</i> Rohit Reddy</h1>
         <p className="pst-date">Saturday, 20th February 2027 · The Liberty Ballroom, 2nd Floor · Ramada by Wyndham, Colombo</p>

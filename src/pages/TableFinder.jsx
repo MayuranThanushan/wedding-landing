@@ -52,7 +52,7 @@ export default function TableFinder() {
         ))}
       </div>
       <main className="tf-main">
-        <img className="tf-ganesha" src="/assets/art/ganesha-pink.webp" alt="" />
+        <span className="tf-mono" aria-hidden="true">G<i>&amp;</i>R</span>
         <p className="tf-welcome">{s.welcome}</p>
         <h1 className="tf-names">Gayathiri <i>&amp;</i> Rohit Reddy</h1>
         <p className="tf-date">20th February 2027 · The Liberty Ballroom, 2nd Floor · Ramada by Wyndham</p>

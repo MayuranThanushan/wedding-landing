@@ -46,7 +46,7 @@ export default function Envelope({ familyName, onOpenStart, onDone }) {
       <button className="env" onClick={open} aria-label={t.tapToOpen}>
         <span className="env-back" />
         <span className="env-card">
-          <img src={`${ART}/ganesha-pink.webp`} alt="" className="env-card-ganesha" />
+          <span className="env-card-mono" aria-hidden="true">G<i>&amp;</i>R</span>
           <span className="env-card-title">{t.weddingInvitation}</span>
           <span className="env-card-names">Rohit Reddy &amp; Gayathiri</span>
           <span className="env-card-date">20 . 02 . 2027</span>

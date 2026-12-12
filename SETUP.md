@@ -80,7 +80,7 @@ A WhatsApp message you can copy:
 > 📅 Saturday, 20 February 2027 · 6.15 PM onwards
 > 📍 The Liberty Ballroom, 2nd Floor, Ramada by Wyndham, Colombo 03
 > Please open the invitation and tap *RSVP* to let us know: https://rohit-gayathiri.vercel.app
-> — Mr. & Mrs. Alagaratnam Mayuran
+> — Mr. & Mrs. Mayuran
 
 Replies show up in the Sheet as they come in. **File → Download → Microsoft Excel** gives you an Excel copy at any time.
 

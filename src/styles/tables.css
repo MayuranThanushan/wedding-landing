@@ -44,3 +44,6 @@
 .tf-mates p { margin: 0 0 6px; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: #a87a1f; }
 .tf-mates ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 1rem; color: #4a2233; }
 .tf-row input { font-size: 18px !important; padding: 1em 1.1em !important; }
+
+.tf-mono { font-family: var(--display); font-size: 2.2rem; color: #5a1d3a; }
+.tf-mono i { font-style: italic; color: #c9972f; margin: 0 .06em; }

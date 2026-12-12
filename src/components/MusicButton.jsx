@@ -15,7 +15,7 @@ const saveMuted = (m) => { try { localStorage.setItem(PREF, m ? '1' : '0'); } ca
 // ---------------------------------------------------------------------------------------------
 let synth = null;
 let track = null;
-let trackReady = false;
+let trackFailed = false;
 let current = null;
 const listeners = new Set();
 const notify = () => listeners.forEach((fn) => fn(!!current?.isPlaying));
@@ -23,15 +23,16 @@ const notify = () => listeners.forEach((fn) => fn(!!current?.isPlaying));
 if (typeof window !== 'undefined') {
   synth = createMelody();
   if (music) {
-    track = createTrack(music);
-    track.ready.then((ok) => { trackReady = ok; });
+    track = createTrack(music, { volume: 0.6 });
+    track.ready.then((ok) => { trackFailed = !ok; });
   }
 }
 
 /** Starts the music right now (call it from a tap/click handler). Respects a previous mute. */
 export function startMusicNow({ force = false } = {}) {
   if (!synth || (!force && readMuted()) || current?.isPlaying) return;
-  current = track && trackReady ? track : synth;
+  // The real recording is preferred: play() from the tap starts it as soon as the first data arrives.
+  current = track && !trackFailed ? track : synth;
   current.start();
   notify();
 }

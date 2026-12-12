@@ -6,6 +6,7 @@ import { eventById, mainEventId, venues } from '../config/wedding.js';
 import { eventWhen, fmtDate, ordinal } from '../lib/format.js';
 import { downloadIcs, googleCalUrl } from '../lib/calendar.js';
 import { Bell, LotusRule, PaisleyCorner } from './ui/Ornaments.jsx';
+import useInView from '../lib/useInView.js';
 
 export const directionsLink = (v) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(v.mapQuery)}`;
 
@@ -45,17 +46,14 @@ export default function InvitationCard({ printable = false, qrSvg = '' }) {
   const d = (o) => fmtDate(ev.start, t.locale, v.timeZone, { weekday: undefined, day: undefined, month: undefined, year: undefined, ...o });
   const dayNum = +d({ day: 'numeric' });
   const en = lang === 'en';
+  const [ref, inView] = useInView({ threshold: 0.08 });
 
   return (
-    <div className={`iv-card ${printable ? 'is-print' : ''}`}>
+    <div ref={ref} className={`iv-card ${printable ? 'is-print' : ''} ${printable || inView ? 'is-in' : ''}`}>
       <Bell className="iv-bell l" /><Bell className="iv-bell r" delay={0.6} />
       <div className="iv-paper">
         <PaisleyCorner className="iv-corner bl" /><PaisleyCorner className="iv-corner br" />
-        <div className="iv-medallion"><img src="/assets/art/ganesha-pink.webp" alt="Lord Ganesha" /></div>
-        <p className="iv-srirastu">{i.srirastu}</p>
-        <p className="iv-invocation">{t.invocation}</p>
-
-        <p className="iv-blessing">{i.blessing}</p>
+        <div className="iv-medallion" aria-hidden="true"><span className="iv-mono">G<i>&amp;</i>R</span></div>
         <p className="iv-hosts">
           <span>{i.hosts[0]}</span>
           <span className="iv-hosts-amp">&amp;</span>

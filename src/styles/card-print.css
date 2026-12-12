@@ -35,6 +35,6 @@
   .cp-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .orn-bell-swing { animation: none !important; }
   /* Fit the whole card on one A5 page */
-  .cp-sheet .iv-card { zoom: .7; }
+  .cp-sheet .iv-card { zoom: .76; }
   .cp-sheet .iv-couple { background: none !important; color: #8f2a57 !important; -webkit-text-fill-color: #8f2a57 !important; }
 }

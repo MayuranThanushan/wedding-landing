@@ -1,187 +1,160 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useLang } from '../i18n/index.jsx';
-import { events as ALL_EVENTS, rsvpBy, rsvpEvents, venues } from '../config/wedding.js';
+import { dict } from '../i18n/pick.js';
+import { RSVP } from '../i18n/rsvp.js';
+import { eventById, mainEventId, rsvpBy } from '../config/wedding.js';
 import { submitRsvp } from '../lib/api.js';
 import { fmtDate } from '../lib/format.js';
-import { downloadIcs, googleCalUrl } from '../lib/calendar.js';
+import { downloadIcs } from '../lib/calendar.js';
 import Reveal from './Reveal.jsx';
 import Section from './ui/Section.jsx';
-import { dict } from '../i18n/pick.js';
-import { SHELL } from '../i18n/shell.js';
+import { petalShower } from './shell/PetalRain.jsx';
 
-const MAX_PER_TYPE = 20;
+const SAVED = 'rg-my-rsvp';
+const loadSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED)); } catch { return null; } };
+const keepSaved = (r) => { try { localStorage.setItem(SAVED, JSON.stringify(r)); } catch { /* ignore */ } };
 
-function Stepper({ label, icon, value, min = 0, max, onChange }) {
+function Choice({ on, onClick, children, wide }) {
   return (
-    <div className={`meal ${value > 0 ? 'has' : ''}`}>
-      <span className="meal-icon" aria-hidden="true">{icon}</span>
-      <span className="meal-label">{label}</span>
-      <div className="stepper-ctl">
-        <button type="button" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={`${label} −`}>−</button>
-        <output aria-live="polite">{value}</output>
-        <button type="button" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={`${label} +`}>+</button>
-      </div>
-    </div>
+    <button type="button" className={`rv-choice ${on ? 'on' : ''} ${wide ? 'wide' : ''}`} aria-pressed={on} onClick={onClick}>
+      {children}
+    </button>
   );
 }
 
-function initialForm(invite) {
-  const r = invite?.rsvp;
-  return {
-    name: r?.name || '',
-    phone: r?.phone || invite?.phone || '',
-    email: r?.email || invite?.email || '',
-    attending: r?.attending || {},
-    veg: r ? r.veg || 0 : 0,
-    nonveg: r ? r.nonveg || 0 : 0,
-  };
-}
-
-/** RSVP for the reception only. Head count = vegetarian + non-vegetarian meals. */
-export default function Rsvp({ code, invite, status, onSaved }) {
+/** Simple, big-button RSVP for the reception: come? → how many? → food? → name & phone → send. */
+export default function Rsvp() {
   const { t, lang } = useLang();
-  const r = t.rsvp;
-  const s = dict(SHELL, lang);
-  const [form, setForm] = useState(() => initialForm(invite));
-  const [mode, setMode] = useState('form'); // form | thanks
-  const [error, setError] = useState('');
+  const s = dict(RSVP, lang);
+  const ev = eventById[mainEventId];
+  const saved = loadSaved();
+
+  const [done, setDone] = useState(saved);
+  const [coming, setComing] = useState(saved ? saved.coming : null);
+  const [people, setPeople] = useState(saved?.people || 0);
+  const [moreOpen, setMoreOpen] = useState((saved?.people || 0) > 8);
+  const [food, setFood] = useState(saved ? (saved.veg === saved.people ? 'veg' : saved.veg === 0 ? 'nonveg' : 'mixed') : null);
+  const [veg, setVeg] = useState(saved?.veg || 0);
+  const [name, setName] = useState(saved?.name || '');
+  const [phone, setPhone] = useState(saved?.phone || '');
+  const [email, setEmail] = useState(saved?.email || '');
+  const [showEmail, setShowEmail] = useState(!!saved?.email);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (!invite) return;
-    setForm(initialForm(invite));
-    setMode(invite.rsvp ? 'thanks' : 'form');
-  }, [invite?.code]); // eslint-disable-line react-hooks/exhaustive-deps
+  const vegCount = food === 'veg' ? people : food === 'nonveg' ? 0 : Math.min(veg, people - 1);
 
-  const rsvpEvs = useMemo(() => ALL_EVENTS.filter((e) => rsvpEvents.includes(e.id)), []);
-  const anyYes = rsvpEvs.some((e) => form.attending[e.id] === true);
-  const total = form.veg + form.nonveg;
-  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
-
-  const submit = async (e) => {
+  const send = async (e) => {
     e.preventDefault();
     setError('');
-    if (!form.name.trim()) return setError(r.errors.name);
-    if (!/^\+?[\d\s-]{8,}$/.test(form.phone.trim())) return setError(r.errors.phone);
-    if (rsvpEvs.some((ev) => typeof form.attending[ev.id] !== 'boolean')) return setError(r.errors.choose);
-    if (anyYes && total === 0) return setError(s.mealsError);
+    if (coming === null || (coming && (!people || !food || (food === 'mixed' && !vegCount)))) return setError(s.errStep);
+    if (!name.trim()) return setError(s.errName);
+    if (phone.replace(/\D/g, '').length < 8) return setError(s.errPhone);
+    const reply = { name: name.trim(), phone: phone.trim(), email: email.trim(), coming, people: coming ? people : 0, veg: coming ? vegCount : 0, lang };
     setBusy(true);
     try {
-      const payload = anyYes
-        ? { ...form, adults: total, children: 0 }
-        : { ...form, adults: 0, children: 0, veg: 0, nonveg: 0 };
-      await submitRsvp(code, payload);
-      onSaved?.({ ...payload, updated_at: new Date().toISOString() });
-      setMode('thanks');
-    } catch (err) {
-      setError(err.message === 'headcount' ? s.mealsError : r.errors[err.message] || r.errors.generic);
+      await submitRsvp(reply);
+      keepSaved(reply);
+      setDone(reply);
+      if (coming) petalShower();
+    } catch {
+      setError(s.errSend);
     } finally {
       setBusy(false);
     }
   };
 
   let body;
-  if (!code || status === 'none') body = <p className="rsvp-note">{r.noCode}</p>;
-  else if (status === 'loading') body = <p className="rsvp-note">{r.loading}</p>;
-  else if (status !== 'ok') body = <p className="rsvp-note">{r.invalid}</p>;
-  else if (mode === 'thanks') {
-    const going = rsvpEvs.filter((e) => invite.rsvp?.attending?.[e.id]);
-    const n = (invite.rsvp?.veg || 0) + (invite.rsvp?.nonveg || 0);
+  if (done) {
     body = (
-      <div className="rsvp-thanks">
-        <div className="rsvp-thanks-icon" aria-hidden="true">{going.length ? '💛' : '🙏'}</div>
-        <p className="rsvp-thanks-text">{going.length ? r.thanksYes : r.thanksNo}</p>
-        {going.length > 0 && (
+      <div className="rv-thanks">
+        <div className="rv-thanks-icon" aria-hidden="true">{done.coming ? '💛' : '🙏'}</div>
+        <p className="rv-thanks-text">{done.coming ? s.thanksYes : s.thanksNo}</p>
+        {done.coming && (
           <>
-            <p className="rsvp-summary">
-              {r.guestsTotal(n)} · 🥗 {invite.rsvp.veg || 0} {r.veg} · 🍗 {invite.rsvp.nonveg || 0} {r.nonveg}
-            </p>
-            <p className="rsvp-summary">{s.tableHint}</p>
-            <button className="btn btn-gold" onClick={() => downloadIcs(going, t)}>📅 {r.addAll}</button>
-            <div className="rsvp-gcal">
-              {going.map((e) => (
-                <a key={e.id} className="chip" href={googleCalUrl(e, t)} target="_blank" rel="noreferrer">+ Google Calendar</a>
-              ))}
-            </div>
+            <p className="rv-summary">{s.summary(done.people, done.veg, done.people - done.veg)}</p>
+            <button type="button" className="btn btn-pink rv-big" onClick={() => downloadIcs([ev], t)}>📅 {s.calendar}</button>
+            <p className="rv-hint">{s.tableHint}</p>
           </>
         )}
-        <button className="btn btn-ghost" onClick={() => setMode('form')}>{r.edit}</button>
+        <button type="button" className="rv-link" onClick={() => setDone(null)}>{s.change}</button>
       </div>
     );
   } else {
     body = (
-      <form className="rsvp-form" onSubmit={submit} noValidate>
-        <header className="rsvp-head">
-          <p className="rsvp-hello">{t.dear} {invite.family_name},</p>
-          {rsvpEvs.map((ev) => (
-            <p className="rsvp-ev" key={ev.id}>
-              {t.events[ev.id]} · {fmtDate(ev.start, t.locale, venues[ev.venue].timeZone, { weekday: 'short' })} · {venues[ev.venue].name}
-            </p>
-          ))}
-        </header>
+      <form className="rv" onSubmit={send} noValidate>
+        <fieldset className="rv-step">
+          <legend>{s.q1}</legend>
+          <div className="rv-row two">
+            <Choice on={coming === true} onClick={() => setComing(true)}><span aria-hidden="true">✓</span> {s.yes}</Choice>
+            <Choice on={coming === false} onClick={() => setComing(false)}><span aria-hidden="true">✕</span> {s.no}</Choice>
+          </div>
+        </fieldset>
 
-        {rsvpEvs.map((ev) => {
-          const v = form.attending[ev.id];
-          const pickAns = (val) => set({ attending: { ...form.attending, [ev.id]: val } });
-          return (
-            <fieldset className="rsvp-step" key={ev.id}>
-              <legend><span className="rsvp-n">1</span>{r.willYouAttend}</legend>
-              <div className="choice" role="radiogroup">
-                <button type="button" role="radio" aria-checked={v === true} className={`choice-tile yes ${v === true ? 'on' : ''}`} onClick={() => pickAns(true)}>
-                  <span className="choice-icon" aria-hidden="true">💛</span>{r.yes}
-                </button>
-                <button type="button" role="radio" aria-checked={v === false} className={`choice-tile no ${v === false ? 'on' : ''}`} onClick={() => pickAns(false)}>
-                  <span className="choice-icon" aria-hidden="true">🙏</span>{r.no}
-                </button>
-              </div>
-            </fieldset>
-          );
-        })}
-
-        {anyYes && (
-          <fieldset className="rsvp-step">
-            <legend><span className="rsvp-n">2</span>{s.mealsLabel}</legend>
-            <div className="meals">
-              <Stepper icon="🥗" label={r.veg} value={form.veg} max={MAX_PER_TYPE} onChange={(v) => set({ veg: v })} />
-              <Stepper icon="🍗" label={r.nonveg} value={form.nonveg} max={MAX_PER_TYPE} onChange={(v) => set({ nonveg: v })} />
+        {coming && (
+          <fieldset className="rv-step">
+            <legend>{s.q2}</legend>
+            <div className="rv-row nums people">
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                <Choice key={n} on={people === n} onClick={() => { setPeople(n); setMoreOpen(false); if (food === 'mixed' && veg >= n) setVeg(Math.max(1, n - 1)); }}>{n}</Choice>
+              ))}
+              <Choice on={moreOpen} onClick={() => { setMoreOpen(true); if (people < 9) setPeople(9); }}>{s.more}</Choice>
             </div>
-            <p className="rsvp-total"><span>{s.totalGuests}</span><strong>{total}</strong></p>
+            {moreOpen && (
+              <div className="rv-more">
+                <button type="button" onClick={() => setPeople((p) => Math.max(9, p - 1))} aria-label="−">−</button>
+                <output>{people}</output>
+                <button type="button" onClick={() => setPeople((p) => Math.min(30, p + 1))} aria-label="+">+</button>
+              </div>
+            )}
           </fieldset>
         )}
 
-        <fieldset className="rsvp-step">
-          <legend><span className="rsvp-n">{anyYes ? 3 : 2}</span>{s.yourDetails}</legend>
-        <div className="field-grid">
-          <label className="field">
-            <span>{r.name} *</span>
-            <input value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" required />
-          </label>
-          <label className="field">
-            <span>{r.phone} *</span>
-            <input value={form.phone} onChange={(e) => set({ phone: e.target.value.replace(/[^\d+\s-]/g, '') })} inputMode="tel" autoComplete="tel" placeholder="+94 77 123 4567" required />
-            <small>{r.phoneHint}</small>
-          </label>
-          <label className="field">
-            <span>{r.email}</span>
-            <input type="email" value={form.email} onChange={(e) => set({ email: e.target.value })} autoComplete="email" />
-            <small>{r.emailHint}</small>
-          </label>
-        </div>
-        </fieldset>
+        {coming && people > 0 && (
+          <fieldset className="rv-step">
+            <legend>{s.q3}</legend>
+            <div className={`rv-row ${people > 1 ? 'three' : 'two'}`}>
+              <Choice on={food === 'veg'} onClick={() => setFood('veg')}>🥗 {s.allVeg}</Choice>
+              <Choice on={food === 'nonveg'} onClick={() => setFood('nonveg')}>🍗 {s.allNonveg}</Choice>
+              {people > 1 && <Choice on={food === 'mixed'} onClick={() => { setFood('mixed'); setVeg(Math.max(1, Math.min(veg || 1, people - 1))); }}>🥗🍗 {s.mixed}</Choice>}
+            </div>
+            {food === 'mixed' && (
+              <div className="rv-sub">
+                <p>{s.howManyVeg}</p>
+                <div className="rv-row nums">
+                  {Array.from({ length: Math.min(people - 1, 12) }, (_, i) => i + 1).map((n) => (
+                    <Choice key={n} on={vegCount === n} onClick={() => setVeg(n)}>{n}</Choice>
+                  ))}
+                </div>
+              </div>
+            )}
+          </fieldset>
+        )}
 
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="btn btn-pink btn-block" disabled={busy}>
-          {busy ? r.sending : invite.rsvp ? r.update : r.submit}
-        </button>
+        {coming !== null && (
+          <fieldset className="rv-step">
+            <legend>{s.q4}</legend>
+            <input className="rv-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={s.name} aria-label={s.name} autoComplete="name" />
+            <input className="rv-input" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d+\s-]/g, ''))} placeholder={s.phone} aria-label={s.phone} inputMode="tel" autoComplete="tel" />
+            {showEmail
+              ? <input className="rv-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={s.email} aria-label={s.email} autoComplete="email" />
+              : <button type="button" className="rv-link" onClick={() => setShowEmail(true)}>{s.addEmail}</button>}
+          </fieldset>
+        )}
+
+        {error && <p className="rv-error" role="alert">{error}</p>}
+        {coming !== null && (
+          <button className="btn btn-pink rv-big rv-send" disabled={busy}>{busy ? s.sending : s.send}</button>
+        )}
       </form>
     );
   }
 
   return (
-    <Section id="rsvp" tone="cream" num="03" kicker={r.title} center className="rsvp"
-      title={<>{s.rsvpTitle[0]} <em>{s.rsvpTitle[1]}</em></>}
-      lead={`${s.rsvpLead}${rsvpBy ? ` ${r.by} ${fmtDate(`${rsvpBy}T12:00:00+05:30`, t.locale, 'Asia/Colombo')}.` : ''}`}>
-      <Reveal className="rsvp-card" variant="scale">{body}</Reveal>
+    <Section id="rsvp" tone="cream" center className="rsvp"
+      title={<>{s.title[0]} <em>{s.title[1]}</em></>}
+      lead={rsvpBy ? `${s.by}: ${fmtDate(`${rsvpBy}T12:00:00+05:30`, t.locale, 'Asia/Colombo', { weekday: undefined })}` : s.lead}>
+      <Reveal className="rv-card">{body}</Reveal>
     </Section>
   );
 }

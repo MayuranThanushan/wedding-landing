@@ -4,16 +4,16 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { LangProvider } from './i18n/index.jsx';
 import Invitation from './pages/Invitation.jsx';
 import TableFinder from './pages/TableFinder.jsx';
+
+const Poster = lazy(() => import('./pages/Poster.jsx'));
 import './styles/global.css';
 import './styles/theme.css';
-
-const Admin = lazy(() => import('./admin/Admin.jsx'));
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
-        <Route path="/admin/*" element={<Suspense fallback={null}><Admin /></Suspense>} />
+        <Route path="/poster" element={<Suspense fallback={null}><Poster /></Suspense>} />
         <Route path="/tables" element={<LangProvider><TableFinder /></LangProvider>} />
         <Route path="/i/:code" element={<LangProvider><Invitation /></LangProvider>} />
         <Route path="*" element={<LangProvider><Invitation /></LangProvider>} />

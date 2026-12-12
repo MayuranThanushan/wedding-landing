@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLang } from '../../i18n/index.jsx';
 import { dict } from '../../i18n/pick.js';
 import { SHELL } from '../../i18n/shell.js';
+import { pick } from '../../i18n/pick.js';
 import { eventById, mainEventId, venues } from '../../config/wedding.js';
 import { eventWhen, fmtDate } from '../../lib/format.js';
 
@@ -13,7 +14,7 @@ function useCountdown(target) {
 }
 
 /** Full-bleed engagement photo with the invitation words laid over it. */
-export default function Hero({ familyName, showRsvp }) {
+export default function Hero({ showRsvp }) {
   const { t, lang } = useLang();
   const s = dict(SHELL, lang);
   const ev = eventById[mainEventId];
@@ -25,27 +26,26 @@ export default function Hero({ familyName, showRsvp }) {
     <section className="hero" id="top">
       <picture className="hero-photo">
         <source media="(max-width: 700px)" srcSet="/assets/photos/hero-sm.webp" />
-        <img src="/assets/photos/hero.webp" alt="Rohit Reddy and Gayathiri" fetchpriority="high" />
+        <img src="/assets/photos/hero.webp" alt="Gayathiri and Rohit Reddy" fetchpriority="high" />
       </picture>
       <div className="hero-veil" aria-hidden="true" />
 
       <div className="hero-top">
-        <p className="hero-kicker">{familyName ? s.heroDear(familyName) : s.heroKicker}</p>
+        <p className="hero-kicker">{s.heroKicker}</p>
       </div>
 
       <div className="hero-bottom">
         <h1 className="hero-names">
-          <span>Rohit Reddy</span>
-          <span className="hero-amp">&amp;</span>
           <span>Gayathiri</span>
+          <span className="hero-amp">&amp;</span>
+          <span>Rohit Reddy</span>
         </h1>
-        <p className="hero-invite">{s.heroInvite}</p>
         <p className="hero-when">
           <span className="nowrap">{day({ weekday: 'long' })}, {day({ day: 'numeric', month: 'long', year: 'numeric' })}</span>
           <span className="hero-dot" aria-hidden="true">·</span>
           <span className="nowrap">{eventWhen(ev, t).time}</span>
         </p>
-        <p className="hero-where">{v.hall} · {v.name}</p>
+        <p className="hero-where">{v.hall} · {pick(v.floor, lang)} · {v.name}</p>
         <div className="hero-actions">
           {showRsvp && <a className="btn btn-pink" href="#rsvp">{s.rsvpCta}</a>}
           <a className="btn btn-ghost" href="#invitation">{s.seeInvite}</a>

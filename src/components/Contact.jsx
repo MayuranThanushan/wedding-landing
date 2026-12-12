@@ -31,7 +31,7 @@ export default function Contact() {
 
         <div className="ft-sign">
           <p>{s.footerLine}</p>
-          <p className="ft-script">Rohit Reddy &amp; Gayathiri</p>
+          <p className="ft-script">Gayathiri &amp; Rohit Reddy</p>
           <a className="ft-top" href="#top">↑ {s.backTop}</a>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLang } from '../i18n/index.jsx';
+import { startMusicNow } from './MusicButton.jsx';
 
 const ART = '/assets/art';
 
@@ -21,6 +22,7 @@ export default function Envelope({ familyName, onOpenStart, onDone }) {
 
   const open = () => {
     if (stage !== 'closed') return;
+    startMusicNow(); // inside the tap itself, so the music starts instantly
     onOpenStart?.();
     setStage('opening');
   };

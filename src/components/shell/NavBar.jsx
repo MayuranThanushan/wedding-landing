@@ -66,7 +66,6 @@ export default function NavBar({ sections }) {
           ))}
         </nav>
         <Langs className="nav-langs-desktop" />
-        {sections.includes('rsvp') && <a className="nav-cta" href="#rsvp">{s.nav.rsvp}</a>}
         <button className="nav-burger" aria-expanded={open} aria-controls="nav-menu" onClick={() => setOpen((o) => !o)}>
           <span className="sr-only">{open ? s.close : s.menu}</span>
           <i /><i />

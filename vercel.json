@@ -13,14 +13,8 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|engagement/|assets/).*)",
+      "source": "/((?!engagement/|assets/).*)",
       "destination": "/index.html"
-    }
-  ],
-  "crons": [
-    {
-      "path": "/api/cron-reminders",
-      "schedule": "30 3 * * *"
     }
   ]
 }

@@ -179,9 +179,8 @@ html.menu-open .nav-cta { display: none; }
 .iv-srirastu { margin: 0; font-family: 'Noto Serif Telugu', var(--serif); font-size: .95rem; color: var(--pink-deep); letter-spacing: 0 !important; }
 .iv-invocation { margin: 2px 0 18px; font-family: var(--serif); font-size: .85rem; letter-spacing: .12em; color: var(--gold-deep); }
 .iv-blessing { margin: 0 0 14px; font-family: var(--display); font-style: italic; font-size: clamp(1.05rem, 2.6vw, 1.25rem); color: var(--muted); }
-.iv-parents { display: flex; flex-wrap: wrap; justify-content: center; column-gap: .4em; margin: .15em 0; font-family: var(--caps); font-size: clamp(.86rem, 2.4vw, 1.08rem); letter-spacing: .05em; color: var(--pink-dark); }
-.iv-parents-amp { color: var(--gold); }
-.iv-and { margin: 2px 0; font-family: var(--display); font-style: italic; font-size: 1.3rem; color: var(--gold-deep); }
+.iv-hosts { margin: 6px 0 4px; display: grid; justify-items: center; gap: 2px; font-family: var(--display); font-weight: 600; font-size: clamp(1.35rem, 4.2vw, 1.9rem); line-height: 1.15; color: var(--pink-dark); }
+.iv-hosts-amp { font-style: italic; font-weight: 400; font-size: .8em; color: var(--gold); }
 .iv-request { margin: 14px auto 6px; max-width: 26em; font-family: var(--display); font-size: clamp(1.05rem, 2.6vw, 1.25rem); color: var(--ink); }
 .iv-couple { margin: 8px 0 2px; display: grid; justify-items: center; font-family: var(--display); font-weight: 500; font-size: clamp(1.9rem, 5.6vw, 3rem); line-height: 1.08;
   background: linear-gradient(135deg, #b5417a, #8f2a57 45%, #c0477a); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -194,6 +193,7 @@ html.menu-open .nav-cta { display: none; }
 .iv-date-mid { display: grid; justify-items: center; line-height: 1; color: var(--pink-dark); }
 .iv-date-mid b { font-family: var(--display); font-weight: 500; font-size: clamp(3rem, 9vw, 4.2rem); color: var(--pink); font-variant-numeric: lining-nums; }
 .iv-date-mid span { font-family: var(--caps); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; margin-top: 4px; }
+.iv-floor { margin: 0; font-family: var(--caps); font-size: .72rem; letter-spacing: .22em; text-transform: uppercase; color: var(--gold-deep); }
 .iv-hall { margin: 16px 0 0; font-family: var(--display); font-weight: 600; font-size: clamp(1.35rem, 4vw, 1.75rem); color: var(--pink-dark); }
 .iv-venue { margin: 2px 0 0; font-size: .92rem; color: var(--muted); }
 .iv-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 18px; margin-top: 18px; }

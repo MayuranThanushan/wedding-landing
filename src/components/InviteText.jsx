@@ -6,19 +6,10 @@ import { eventById, mainEventId, venues } from '../config/wedding.js';
 import { eventWhen, fmtDate } from '../lib/format.js';
 import { downloadIcs, googleCalUrl } from '../lib/calendar.js';
 import { Bell, LotusRule, PaisleyCorner } from './ui/Ornaments.jsx';
+import { pick } from '../i18n/pick.js';
 
 const directionsLink = (v) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(v.mapQuery)}`;
 
-/** "Mr. A & Mrs. B" → two lines so names never break mid-way on phones. */
-function Parents({ text }) {
-  const [a, b] = text.split(/\s+[&–]\s+/);
-  return (
-    <p className="iv-parents">
-      <span>{a}</span>
-      {b && <><span className="iv-parents-amp">&amp;</span><span>{b}</span></>}
-    </p>
-  );
-}
 
 function CalendarMenu({ ev }) {
   const { t } = useLang();
@@ -66,15 +57,17 @@ export default function InviteText() {
           <p className="iv-invocation">{t.invocation}</p>
 
           <p className="iv-blessing">{i.blessing}</p>
-          <Parents text={i.groomParents} />
-          <p className="iv-and">{i.and}</p>
-          <Parents text={i.brideParents} />
+          <p className="iv-hosts">
+            <span>{i.hosts[0]}</span>
+            <span className="iv-hosts-amp">&amp;</span>
+            <span>{i.hosts[1]}</span>
+          </p>
           <p className="iv-request">{i.request}</p>
 
           <h2 className="iv-couple">
-            <span>{i.groom}</span>
-            <span className="iv-weds">{lang === 'en' ? 'with' : '&'}</span>
             <span>{i.bride}</span>
+            <span className="iv-weds">{i.with}</span>
+            <span>{i.groom}</span>
           </h2>
 
           <LotusRule className="iv-rule" />
@@ -89,10 +82,10 @@ export default function InviteText() {
             <span className="iv-date-side">{eventWhen(ev, t).time}</span>
           </div>
           <p className="iv-hall">{v.hall}</p>
+          <p className="iv-floor">{pick(v.floor, lang)}</p>
           <p className="iv-venue">{v.name} · Colombo 03</p>
 
           <div className="iv-actions">
-            <a className="btn btn-pink" href="#rsvp">{s.rsvpCta}</a>
             <CalendarMenu ev={ev} />
             <a className="iv-link" href={directionsLink(v)} target="_blank" rel="noreferrer">➤ {t.directions}</a>
           </div>

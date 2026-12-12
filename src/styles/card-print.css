@@ -1,0 +1,40 @@
+/* /card — printable invitation card (A5 portrait) */
+.cp { min-height: 100vh; background: #efe4d8 !important; padding: 20px 16px 40px; display: grid; justify-items: center; gap: 18px; }
+.cp-bar { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.cp-langs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #fff; border: 1px solid var(--hair); }
+.cp-langs button { border: 0; background: none; padding: .4em 1em; border-radius: 999px; font-size: .9rem; color: var(--pink-dark); }
+.cp-langs button.on { background: var(--pink-dark); color: #fff; }
+.cp-print { border: 0; border-radius: 999px; padding: 12px 24px; background: var(--pink); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
+.cp-tip { margin: 0; max-width: 34em; font-size: .85rem; color: var(--muted); }
+
+.cp-sheet { width: min(100%, 148mm); background: #fffbf6; padding: 8mm 6mm 6mm; box-shadow: 0 20px 50px rgba(90, 29, 58, .2); }
+.cp-sheet .iv-card { width: 100%; padding-top: 18px; }
+.cp-sheet .iv-paper { padding: 64px 22px 26px; border-radius: 50% 50% 14px 14px / 150px 150px 14px 14px; }
+.cp-sheet .iv-bell { width: 20px; }
+.cp-sheet .iv-medallion { width: 60px; height: 60px; margin-bottom: 6px; }
+.cp-sheet .iv-medallion img { width: 40px; }
+.cp-sheet .iv-couple { font-size: 2rem; }
+.cp-sheet .iv-hosts { font-size: 1.3rem; }
+.cp-sheet .iv-request { font-size: 1rem; margin: 8px auto 2px; }
+.cp-sheet .iv-rule { margin: 8px auto; }
+.cp-sheet .iv-date-mid b { font-size: 2.8rem; }
+.cp-sheet .iv-closing { font-size: 1rem; }
+.cp-sheet .iv-corner { width: 46px; }
+
+.iv-qr { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; text-align: left; }
+.iv-qr-code { width: 64px; flex-shrink: 0; padding: 4px; background: #fff; border-radius: 8px; box-shadow: 0 0 0 1px var(--hair); }
+.iv-qr-code svg { display: block; width: 100%; height: auto; }
+.iv-qr p { margin: 0; max-width: 15em; font-size: .78rem; color: var(--muted); }
+
+@media print {
+  @page { size: A5 portrait; margin: 0; }
+  body { background: #fffbf6 !important; }
+  .cp { background: none !important; padding: 0; display: block; }
+  .cp-bar, .petal-rain, .mb-wrap { display: none !important; }
+  .cp-sheet { width: 148mm; height: 210mm; box-shadow: none; padding: 7mm 6mm 5mm; overflow: hidden; }
+  .cp-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .orn-bell-swing { animation: none !important; }
+  /* Fit the whole card on one A5 page */
+  .cp-sheet .iv-card { zoom: .76; }
+  .cp-sheet .iv-couple { background: none !important; color: #8f2a57 !important; -webkit-text-fill-color: #8f2a57 !important; }
+}

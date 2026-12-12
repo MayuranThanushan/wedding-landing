@@ -22,18 +22,17 @@ export const venues = {
     notes: '',
     photo: '/assets/venues/ballari.webp',
     photoCaption: 'Ballari at dusk, from the fort',
-    photoCredit: 'Photo: Ravibhalli, CC BY-SA 3.0, via Wikimedia Commons',
   },
   colombo: {
-    name: 'Ramada Colombo',
+    name: 'Ramada by Wyndham',
     hall: 'The Liberty Ballroom',
-    address: '30 Sir Mohamed Macan Markar Mawatha, Colombo 03, Sri Lanka',
+    floor: { en: '2nd Floor', ta: '2வது மாடி', te: '2వ అంతస్తు' },
+    address: '30 Sir Mohamed Macan Markar Mawatha, Colombo 03, Sri Lanka',
     mapQuery: 'Ramada by Wyndham Colombo',
     timeZone: 'Asia/Colombo',
     notes: '',
     photo: '/assets/venues/colombo.webp',
-    photoCaption: 'Ramada Colombo',
-    photoCredit: 'Photo: Rehman Abubakr, CC BY-SA 4.0, via Wikimedia Commons',
+    photoCaption: 'Ramada by Wyndham, Colombo',
   },
 };
 
@@ -94,12 +93,12 @@ export const events = [
     id: 'reception-colombo',
     featured: true,
     icon: '✨',
-    start: '2027-02-20T17:00:00+05:30',
+    start: '2027-02-20T18:15:00+05:30',
     end: '2027-02-20T23:00:00+05:30',
     part: 'evening',
     timeTbc: false,
     // Shown instead of a start–end range.
-    timeLabel: { en: '5.00 PM onwards', ta: 'மாலை 5.00 மணி முதல்', te: 'సాయంత్రం 5.00 నుండి' },
+    timeLabel: { en: '6.15 PM onwards', ta: 'மாலை 6.15 மணி முதல்', te: 'సాయంత్రం 6.15 నుండి' },
     venue: 'colombo',
     dressCode: null,
   },
@@ -117,15 +116,12 @@ export const contacts = [
   { name: 'Mrs. Jayanthi Mayuran', role: { en: 'Mother of the bride', ta: 'மணமகளின் தாய்', te: 'వధువు తల్లి' }, phone: '+94 77 365 2081' },
 ];
 
-// Drop photos into /public/assets/gallery and list them here — the section hides while empty.
-export const gallery = [
-  // { src: '/assets/gallery/01.jpg', alt: 'Rohit & Gayathiri' },
-];
-
 // Drop a licensed track into /public/assets/music and set the path — the button hides while null.
-export const music = '/assets/music/the-rose.mp3'; // drop your licensed MP3 here; until then the built-in veena melody plays
+export const music = '/assets/music/nadaswaram.mp3'; // drop your licensed MP3 here; until then the built-in veena melody plays
 
 export const eventById = Object.fromEntries(events.map((e) => [e.id, e]));
 
-// Only these events collect RSVPs (the rest are close-family events: invited, no RSVP needed).
-export const rsvpEvents = ['reception-colombo'];
+
+// Google Drive folder where guest photos are saved (the 'Photos folder' link in the Sheet's Summary tab).
+// Shown as a 'View all photos' button; leave empty to hide it.
+export const photosFolderUrl = import.meta.env.VITE_PHOTOS_URL || '';

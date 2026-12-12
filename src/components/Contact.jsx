@@ -31,12 +31,12 @@ export default function Contact() {
 
         <div className="ft-sign">
           <p>{s.footerLine}</p>
-          <p className="ft-script">Rohit Reddy &amp; Gayathiri</p>
+          <p className="ft-script">{t.invite.signers}</p>
           <a className="ft-top" href="#top">↑ {s.backTop}</a>
         </div>
       </div>
       <img className="ft-temples" src="/assets/art/temples.webp" alt="" />
-      <p className="ft-made">{s.madeWith} · <a href="/engagement/">Engagement 2025</a></p>
+      <p className="ft-made"><a href="/engagement/">Engagement 2025</a></p>
     </footer>
   );
 }

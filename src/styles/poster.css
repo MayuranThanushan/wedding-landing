@@ -1,0 +1,28 @@
+.pst { min-height: 100vh; background: #f3e9df; padding: 24px 16px; display: grid; justify-items: center; gap: 16px; font-family: var(--sans); color: #4a2233; }
+.pst-print { border: 0; border-radius: 999px; padding: 12px 22px; background: #c2477c; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+.pst-page {
+  width: min(100%, 210mm); aspect-ratio: 210 / 297; background: radial-gradient(ellipse at 50% 0%, #fde3ec, #fffbf6 60%);
+  box-shadow: 0 20px 50px rgba(90, 29, 58, .2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2%;
+  text-align: center; padding: 8% 7%; border: 3mm double #c9972f; box-sizing: border-box;
+}
+.pst-ganesha { width: 15%; }
+.pst-kicker { margin: 0; font-family: var(--caps); letter-spacing: .25em; text-transform: uppercase; font-size: clamp(10px, 1.8vw, 15px); color: #a87a1f; }
+.pst-names { margin: 0; font-family: var(--display); font-weight: 500; font-size: clamp(30px, 7vw, 64px); color: #5a1d3a; line-height: 1; }
+.pst-names i { color: #c9972f; font-weight: 400; }
+.pst-date { margin: 0; font-size: clamp(11px, 1.9vw, 16px); color: #8b6878; }
+.pst-title { margin: 4% 0 0; font-family: var(--display); font-weight: 600; font-size: clamp(32px, 8vw, 72px); color: #c2477c; }
+.pst-qr { width: 46%; padding: 3%; background: #fff; border-radius: 6%; box-shadow: 0 0 0 1.5mm #c9972f; }
+.pst-qr svg { display: block; width: 100%; height: auto; }
+.pst-how { margin: 0; font-size: clamp(13px, 2.4vw, 22px); font-weight: 600; color: #5a1d3a; }
+.pst-how.ta, .pst-how.te { font-size: clamp(11px, 1.9vw, 17px); font-weight: 500; color: #8b6878; }
+.pst-url { margin: 0; font-size: clamp(10px, 1.6vw, 14px); color: #a3899a; }
+@media print {
+  @page { size: A4; margin: 0; }
+  body { background: #fff !important; }
+  .pst { background: none; padding: 0; }
+  .pst-print { display: none; }
+  .pst-page { width: 210mm; height: 297mm; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.pst-mono { font-family: var(--display); font-size: clamp(28px, 6vw, 52px); color: #5a1d3a; }
+.pst-mono i { font-style: italic; color: #c9972f; margin: 0 .06em; }

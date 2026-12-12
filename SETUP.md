@@ -1,115 +1,95 @@
-# Going live: step-by-step
+# Going live: step by step
 
-Do these once, in order. Budget about 45 minutes. Everything here is on free plans.
+The website needs **no server and no database**. One Google account does everything:
+
+| What | Where it lives |
+| --- | --- |
+| RSVP replies (name, phone, people, veg / non-veg) | A **Google Sheet**: open it any time, or download it as Excel |
+| Reminder emails (1 week and 1 day before) | Sent automatically by the Sheet, from your Gmail |
+| Guests' photos | A **Google Drive folder** |
+| Table numbers for the venue QR | The **Table** column in the Sheet |
+
+You do **not** need a Gmail app password. The Sheet sends emails as your Google account.
+
+Allow about 20 minutes. Use the Google account that should own the guest list and photos (for example `rohitgayathiri1803@gmail.com`).
 
 ---
 
-## 1. Create the Supabase project (database + logins + photo storage)
+## 1. Create the Sheet and paste the script
 
-1. Go to https://supabase.com, sign in, and click **New project**.
-   - **Name:** `rohit-gayathiri`
-   - **Database password:** generate one and save it in your password manager (you rarely need it).
-   - **Region:** *Southeast Asia (Singapore)* or *South Asia (Mumbai)*, closest to Sri Lanka.
-2. Wait for it to finish setting up (about 2 minutes).
+1. Go to https://sheets.new (signed in to that Google account). Name it **Reception RSVPs**.
+2. Click **Extensions → Apps Script**. A code editor opens in a new tab.
+3. Delete everything in the editor. Open [google/Code.gs](google/Code.gs) from this project, copy all of it, and paste it in.
+4. Click **💾 Save**.
+5. On the left click **⚙ Project Settings**, set **Time zone** to **(GMT+05:30) Colombo**, and save.
 
-## 2. Create the tables and functions
+## 2. Run the one-time setup
 
-1. In the project, open **SQL Editor → New query**.
-2. Open [supabase/schema.sql](supabase/schema.sql) in this repo, copy **all** of it, paste it in and click **Run**.
-3. You should see "Success. No rows returned".
-   - It's safe to run again whenever this file changes (after updates from us).
-4. Check **Table Editor**: you should see `invites`, `rsvps`, `messages`, `photos`, `activity` and others.
-5. Check **Storage**: there should be a bucket called `guest-photos`.
+1. Back in the editor, choose **setup** in the function list at the top, then click **▶ Run**.
+2. Google asks for permission. Click **Review permissions**, choose your account, then **Advanced → Go to (unsafe) → Allow**.
+   - "Unsafe" only means Google hasn't reviewed this small script. It is yours and only touches this Sheet, your Drive folder and your Gmail.
+3. When it finishes:
+   - **Sheet:** has an **RSVPs** tab and a **Summary** tab with totals.
+   - **Drive:** has a folder **Rohit & Gayathiri – Reception photos**. Its link is in **Summary → Photos folder**.
+   - **Email:** you'll get an email for every new RSVP, at the Google account you ran setup with.
 
-## 3. Set up the admin logins
+## 3. Publish the script as a web app
 
-1. **Authentication → Sign In / Providers → Email**: keep Email enabled, and **turn OFF "Allow new users to sign up"**. Only people you create can log in.
-2. **Authentication → URL Configuration**:
-   - **Site URL:** `https://rohit-gayathiri.vercel.app` (or your custom domain)
-   - **Redirect URLs:** add `https://rohit-gayathiri.vercel.app/admin` and `http://localhost:5173/admin`.
-   These are needed for the "Forgot password?" email link.
-3. **Authentication → Users → Add user → Create new user**. Do this for each person who should see the dashboard:
-   - enter the email and a password
-   - tick **Auto Confirm User**
-4. Give those emails dashboard access. Run this in **SQL Editor** (one line per person):
-   ```sql
-   insert into public.admins(email) values ('rohitgayathiri1803@gmail.com');
-   -- insert into public.admins(email) values ('second.person@example.com');
-   ```
-   Someone who can sign in but isn't on this list sees a "No access" screen.
+1. Click **Deploy → New deployment**.
+2. Click the ⚙ next to "Select type" and choose **Web app**.
+3. Fill in:
+   - **Description:** `Wedding site`
+   - **Execute as:** **Me**
+   - **Who has access:** **Anyone**
+4. Click **Deploy** and copy the **Web app URL**. It looks like `https://script.google.com/macros/s/AKfy…/exec`.
 
-## 4. Copy the API keys
+> If you change the script later, use **Deploy → Manage deployments → ✏ Edit → Version: New version → Deploy**. That keeps the same URL.
 
-Go to **Project Settings → API Keys** (or **Data API**) and copy these into a notepad:
+## 4. Connect the website (Vercel)
 
-| What | Where it goes |
+In Vercel, open the project, then **Settings → Environment Variables**. Add these for *Production* and *Preview*:
+
+| Name | Value |
 | --- | --- |
-| Project URL (`https://xxxx.supabase.co`) | `VITE_SUPABASE_URL` and `SUPABASE_URL` |
-| `anon` / publishable key | `VITE_SUPABASE_ANON_KEY` (safe to be public) |
-| `service_role` / secret key | `SUPABASE_SERVICE_ROLE_KEY` (**secret: never share it, never put it in code**) |
+| `VITE_APPS_SCRIPT_URL` | the Web app URL from step 3 |
+| `VITE_PHOTOS_URL` | the Drive folder link from **Summary → Photos folder** (it shows a "View all photos" button) |
+| `VITE_SITE_URL` | `https://rohit-gayathiri.vercel.app` (or your own domain) |
 
-## 5. Gmail for sending emails (reminders, updates)
+Then go to **Deployments → ⋯ → Redeploy**.
 
-1. Use the Gmail account that should send the emails (for example `rohitgayathiri1803@gmail.com`).
-2. Turn on **2-Step Verification** at https://myaccount.google.com/security.
-3. Open https://myaccount.google.com/apppasswords and create an app password called "Wedding site".
-4. Copy the 16-character password. That's `GMAIL_APP_PASSWORD`; the address is `GMAIL_USER`.
+- **Node.js:** set to 22.x by the project. If Vercel asks, choose 22.x under **Settings → Build & Deployment**.
+- **Old variables:** remove the Supabase, Gmail and cron variables from earlier versions; they're no longer used.
 
-## 6. Deploy on Vercel
+## 5. Test it (5 minutes)
 
-1. Push the `wedding-site` branch to GitHub and merge it into `main` (or ask us to open the PR).
-2. At https://vercel.com, open the existing project (or **Add New → Project** and import the GitHub repo).
-   - **Framework:** Vite (detected automatically)
-   - **Node.js version:** comes from `package.json` (`22.x`). If Vercel still complains, set **Settings → Build & Deployment → Node.js Version → 22.x**.
-3. **Settings → Environment Variables**: add each of these for *Production* and *Preview*:
+1. Open the site on your phone and tap the envelope. Music and petals start.
+2. RSVP as a test family: **Yes → 3 people → Some of each → 2 vegetarian**, with your name and phone.
+3. Check the Sheet: a new row appears in **RSVPs**, and you get a "New RSVP" email.
+4. In **Share your photos**, add one photo. It appears in the Drive folder within a few seconds.
+5. In the Sheet, type `1` in that row's **Table** column. Open `…/tables` on the site, type the test name, and you should see Table 1.
+6. In Apps Script, run **testReminder** once to see what the reminder email looks like.
+7. Delete the test row.
 
-   | Name | Value |
-   | --- | --- |
-   | `VITE_SUPABASE_URL` | Project URL |
-   | `SUPABASE_URL` | Project URL (same) |
-   | `VITE_SUPABASE_ANON_KEY` | anon key |
-   | `SUPABASE_SERVICE_ROLE_KEY` | service_role key |
-   | `GMAIL_USER` | the Gmail address |
-   | `GMAIL_APP_PASSWORD` | the 16-character app password |
-   | `SITE_URL` | `https://rohit-gayathiri.vercel.app` |
-   | `VITE_SITE_URL` | `https://rohit-gayathiri.vercel.app` |
-   | `CRON_SECRET` | any long random text, e.g. from https://www.uuidgenerator.net |
+## 6. Send the invitation
 
-4. **Deployments → ⋯ → Redeploy**, so the new variables are picked up.
-5. **Settings → Cron Jobs**: you should see `/api/cron-reminders` (runs daily at 9:00 AM Sri Lanka time and sends scheduled emails).
+Everyone gets the **same link**: `https://rohit-gayathiri.vercel.app`
 
-## 7. Add the song
+A WhatsApp message you can copy:
 
-Put the reception song in `public/assets/music/the-rose.mp3`, commit and push.
-- Use a file you have the right to use.
-- Until the file is there, the site plays its own veena and tabla melody, so nothing breaks.
+> 🌸 With the blessings of our elders, we warmly invite you to the wedding reception of our daughter **Gayathiri** with **Rohit Reddy**
+> 📅 Saturday, 20 February 2027 · 6.15 PM onwards
+> 📍 The Liberty Ballroom, 2nd Floor, Ramada by Wyndham, Colombo 03
+> Please open the invitation and tap *RSVP* to let us know: https://rohit-gayathiri.vercel.app
+> — Mr. & Mrs. Mayuran
 
-## 8. Test before sending anything
+Replies show up in the Sheet as they come in. **File → Download → Microsoft Excel** gives you an Excel copy at any time.
 
-1. Open `https://rohit-gayathiri.vercel.app/admin`. You should see the login page, with no "Demo data" badge.
-2. Sign in with the account from step 3.
-   - Try **Forgot password?** once to check the email arrives.
-3. **Guests → New invitation**: add yourself as a test family, then **Copy link** and open it on your phone.
-4. Open the envelope, check the music and petals, then RSVP *yes* with 2 veg and 1 non-veg.
-5. Back in the dashboard, **Overview** should show 1 attending and 3 guests.
-6. **Messages**: send yourself a test email.
-7. **Catering & seating**:
-   - give your test family "Table 1"
-   - open `https://rohit-gayathiri.vercel.app/tables`, search your name, and check that Table 1 shows
-8. Delete the test family.
+## 7. Before the reception
 
-## 9. Send the invitations
-
-1. **Guests → Import CSV** (download the template first), or add families one by one.
-   - Set each family's language (English, Tamil or Telugu).
-2. Send each family their link with the **WhatsApp** button.
-3. Watch replies on **Overview**. Use **Messages → Auto reception reminders** for the 1-week and 1-day reminders.
-
-## 10. Before the reception (by about 18 February)
-
-1. In **Catering & seating**, assign a table to every attending family.
-2. Print the **Table finder QR** poster (A4 or A5) and place it at the entrance. Guests scan it and see their table.
-3. Print the **catering sheet** for the hotel (veg / non-veg / total).
+1. **About a week before:** fill the **Table** column for every family marked **Coming = Yes**. **Summary** shows how many guests still have no table.
+2. **Print the poster:** open `https://rohit-gayathiri.vercel.app/poster` and click **Print**. Place it at the entrance. Guests scan it, type their name, and see their table and who else is sitting there.
+3. **Caterer:** **Summary** shows total guests and the vegetarian and non-vegetarian counts.
+4. **Reminder emails:** go out automatically 7 days and 1 day before, at 9 AM, to guests who gave an email. For guests without email, filter the Sheet by **Coming = Yes** and send a WhatsApp reminder.
 
 ---
 
@@ -117,8 +97,8 @@ Put the reception song in `public/assets/music/the-rose.mp3`, commit and push.
 
 | Problem | Fix |
 | --- | --- |
-| Dashboard still shows "Demo data" | The `VITE_SUPABASE_*` variables are missing, or you didn't redeploy after adding them. |
-| "No access" after signing in | Add that email to `public.admins` (step 3.4). |
-| Reset-password link goes to the wrong page | Check the Site URL and Redirect URLs (step 3.2). |
-| Emails don't send | Check `GMAIL_USER` and `GMAIL_APP_PASSWORD`; the app password needs 2-Step Verification on. |
-| Guest link says "We couldn't find this invitation" | The code in the link doesn't match a family in **Guests**; copy the link again from the dashboard. |
+| RSVP says "didn't go through" | Check `VITE_APPS_SCRIPT_URL` in Vercel, check that the deployment has **Who has access: Anyone**, then redeploy the site. |
+| No row appears in the Sheet | Run **setup** again, then redeploy the web app as a **New version** (step 3 note). |
+| Photos don't arrive | Check that **Summary → Photos folder** has a link. Very large videos aren't supported; photos only. |
+| Reminders didn't send | In Apps Script, open **Triggers** (⏰ icon) and check there's a daily `sendReminders` trigger. Running **setup** recreates it. |
+| The same family replied twice | Replies are matched by phone number, so a second reply from the same phone updates their row. |

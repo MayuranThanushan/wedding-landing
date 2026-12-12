@@ -27,3 +27,16 @@ export const mapsLink = (venue) =>
 
 export const mapsEmbed = (venue) =>
   `https://maps.google.com/maps?q=${encodeURIComponent(venue.mapQuery)}&z=15&output=embed`;
+
+/** 1 → "1st", 2 → "2nd", 20 → "20th" */
+export const ordinal = (n) => {
+  const s = ['th', 'st', 'nd', 'rd']; const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+};
+
+/** "20th February 2027" in English; the locale's own long date otherwise. */
+export function longDate(iso, locale, timeZone) {
+  const parts = (o) => new Intl.DateTimeFormat(locale, { timeZone, ...o }).format(new Date(iso));
+  if (!String(locale).startsWith('en')) return parts({ day: 'numeric', month: 'long', year: 'numeric' });
+  return `${ordinal(+parts({ day: 'numeric' }))} ${parts({ month: 'long' })} ${parts({ year: 'numeric' })}`;
+}

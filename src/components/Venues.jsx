@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLang } from '../i18n/index.jsx';
-import { dict } from '../i18n/pick.js';
+import { dict, pick } from '../i18n/pick.js';
 import { SHELL } from '../i18n/shell.js';
 import { eventById, mainEventId, venues } from '../config/wedding.js';
 import { fmtDate, mapsEmbed, mapsLink } from '../lib/format.js';
@@ -56,10 +56,9 @@ export default function Venues({ events }) {
                 <figcaption>
                   <span className="vn-city">{v.address.split(',').slice(-2).join(',').trim()}</span>
                   <strong className="vn-name">{v.hall || v.name}</strong>
-                  {v.hall && <span className="vn-cap">{v.name}</span>}
+                  {v.hall && <span className="vn-cap">{pick(v.floor, lang)} · {v.name}</span>}
                   
                 </figcaption>
-                {v.photoCredit && <small className="vn-credit">{v.photoCredit}</small>}
               </figure>
 
               <div className="vn-side">

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { music } from '../config/wedding.js';
 import { createMelody, createTrack } from '../lib/melody.js';
 import '../styles/music.css';
@@ -7,63 +7,81 @@ const PREF = 'music-muted';
 const readMuted = () => { try { return localStorage.getItem(PREF) === '1'; } catch { return false; } };
 const saveMuted = (m) => { try { localStorage.setItem(PREF, m ? '1' : '0'); } catch { /* private mode */ } };
 
+// ---------------------------------------------------------------------------------------------
+// One shared music player for the page. It lives outside React so a tap can start it
+// synchronously (inside the click itself), with no wait for a re-render or an effect.
+// The synth is built at load time and its audio context is unlocked on the first touch;
+// the MP3 (if `music` is set) preloads in the background and is used only once it can play.
+// ---------------------------------------------------------------------------------------------
+let synth = null;
+let track = null;
+let trackFailed = false;
+let current = null;
+const listeners = new Set();
+const notify = () => listeners.forEach((fn) => fn(!!current?.isPlaying));
+
+if (typeof window !== 'undefined') {
+  synth = createMelody();
+  if (music) {
+    track = createTrack(music, { volume: 0.6 });
+    track.ready.then((ok) => { trackFailed = !ok; });
+  }
+}
+
+/** Starts the music right now (call it from a tap/click handler). Respects a previous mute. */
+export function startMusicNow({ force = false } = {}) {
+  if (!synth || (!force && readMuted()) || current?.isPlaying) return;
+  // The real recording is preferred: play() from the tap starts it as soon as the first data arrives.
+  current = track && !trackFailed ? track : synth;
+  current.start();
+  notify();
+}
+
+function stopMusic() {
+  current?.stop();
+  notify();
+}
+
 /**
- * Background music with a mute button.
- * Plays an original synthesised melody (src/lib/melody.js), or `music` from the config if a file path is set.
- * Starts with the envelope tap (`autoplay`), or on the first tap anywhere for returning visitors,
- * unless the guest muted it before.
+ * Mute / play button. Music starts on the envelope tap (Envelope calls startMusicNow),
+ * or on the first tap anywhere for returning visitors who skip the envelope.
+ * `autoplay` is still accepted as a fallback trigger.
  */
 export default function MusicButton({ autoplay }) {
-  const engine = useRef(null);
   const btn = useRef(null);
-  const [on, setOn] = useState(false);
+  const [on, setOn] = useState(!!current?.isPlaying);
   const [tip, setTip] = useState(false);
   const shownTip = useRef(false);
 
-  // Use the configured MP3 only if the file is actually there; otherwise fall back to the built-in melody.
-  const trackOk = useRef(false);
   useEffect(() => {
-    if (!music) return;
-    fetch(music, { method: 'HEAD' })
-      .then((r) => { trackOk.current = r.ok && /audio|mpeg|octet/.test(r.headers.get('content-type') || ''); })
-      .catch(() => { trackOk.current = false; });
+    const fn = (playing) => {
+      setOn(playing);
+      if (playing && !shownTip.current) {
+        shownTip.current = true;
+        setTip(true);
+        setTimeout(() => setTip(false), 3800);
+      }
+    };
+    listeners.add(fn);
+    fn(!!current?.isPlaying);
+    return () => listeners.delete(fn);
   }, []);
 
-  const get = () => {
-    if (!engine.current) engine.current = music && trackOk.current ? createTrack(music) : createMelody();
-    return engine.current;
-  };
-
-  const play = useCallback(() => {
-    get().start();
-    setOn(true);
-    if (!shownTip.current) {
-      shownTip.current = true;
-      setTip(true);
-      setTimeout(() => setTip(false), 3800);
-    }
-  }, []);
-
-  useEffect(() => () => engine.current?.destroy(), []);
-
-  // Envelope opened → start (that tap counts as the user gesture browsers require).
-  useEffect(() => {
-    if (autoplay && !readMuted() && !engine.current?.isPlaying) play();
-  }, [autoplay, play]);
+  useEffect(() => { if (autoplay) startMusicNow(); }, [autoplay]);
 
   // Returning visitors skip the envelope, so start on their first tap anywhere (not on this button).
   useEffect(() => {
     const first = (e) => {
       if (btn.current?.contains(e.target)) return;
-      if (!readMuted() && !engine.current?.isPlaying) play();
+      startMusicNow();
     };
     document.addEventListener('pointerdown', first, { once: true });
     return () => document.removeEventListener('pointerdown', first);
-  }, [play]);
+  }, []);
 
   const toggle = () => {
-    if (on) { get().stop(); setOn(false); saveMuted(true); setTip(false); }
-    else { saveMuted(false); play(); }
+    if (on) { saveMuted(true); setTip(false); stopMusic(); }
+    else { saveMuted(false); startMusicNow({ force: true }); }
   };
 
   return (

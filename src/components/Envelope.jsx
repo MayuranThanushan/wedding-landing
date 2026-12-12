@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useLang } from '../i18n/index.jsx';
+import { dict } from '../i18n/pick.js';
+import { SHELL } from '../i18n/shell.js';
+import { startMusicNow } from './MusicButton.jsx';
 
 const ART = '/assets/art';
 
 /** Closed envelope → seal breaks → flap opens → card rises → fades into the page. */
 export default function Envelope({ familyName, onOpenStart, onDone }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [stage, setStage] = useState('closed'); // closed | opening | rising | leaving
 
   useEffect(() => {
@@ -21,12 +24,14 @@ export default function Envelope({ familyName, onOpenStart, onDone }) {
 
   const open = () => {
     if (stage !== 'closed') return;
+    startMusicNow(); // inside the tap itself, so the music starts instantly
     onOpenStart?.();
     setStage('opening');
   };
 
   return (
     <div className={`env-stage is-${stage}`} role="dialog" aria-label={t.weddingInvitation}>
+      <p className="env-shivam">{dict(SHELL, lang).shivam}</p>
       <div className="env-greeting">
         {familyName ? (
           <>
@@ -41,7 +46,7 @@ export default function Envelope({ familyName, onOpenStart, onDone }) {
       <button className="env" onClick={open} aria-label={t.tapToOpen}>
         <span className="env-back" />
         <span className="env-card">
-          <img src={`${ART}/ganesha-pink.webp`} alt="" className="env-card-ganesha" />
+          <span className="env-card-mono" aria-hidden="true">G<i>&amp;</i>R</span>
           <span className="env-card-title">{t.weddingInvitation}</span>
           <span className="env-card-names">Rohit Reddy &amp; Gayathiri</span>
           <span className="env-card-date">20 . 02 . 2027</span>

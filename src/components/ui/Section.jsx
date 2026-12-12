@@ -10,9 +10,9 @@ export default function Section({ id, tone = 'cream', num, kicker, title, lead, 
   return (
     <section id={id} className={`sec tone-${tone} ${motif ? 'has-motif' : ''} ${className}`}>
       <div className="wrap">
-        {(kicker || title) && (
+        {title && (
           <Reveal className={`sec-head ${center ? 'center' : ''}`}>
-            {kicker && <p className="sec-kicker">{num && <span className="num">{num}</span>}{kicker}</p>}
+            {/* No numbered labels: sections flow on from one another. */}
             {title && <h2 className="sec-title">{title}</h2>}
             {lead && <p className="sec-lead">{lead}</p>}
           </Reveal>

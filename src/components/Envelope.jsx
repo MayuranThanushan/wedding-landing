@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useLang } from '../i18n/index.jsx';
+import { dict } from '../i18n/pick.js';
+import { SHELL } from '../i18n/shell.js';
 import { startMusicNow } from './MusicButton.jsx';
 
 const ART = '/assets/art';
 
 /** Closed envelope → seal breaks → flap opens → card rises → fades into the page. */
 export default function Envelope({ familyName, onOpenStart, onDone }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [stage, setStage] = useState('closed'); // closed | opening | rising | leaving
 
   useEffect(() => {
@@ -29,6 +31,7 @@ export default function Envelope({ familyName, onOpenStart, onDone }) {
 
   return (
     <div className={`env-stage is-${stage}`} role="dialog" aria-label={t.weddingInvitation}>
+      <p className="env-shivam">{dict(SHELL, lang).shivam}</p>
       <div className="env-greeting">
         {familyName ? (
           <>

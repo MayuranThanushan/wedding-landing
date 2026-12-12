@@ -77,8 +77,8 @@ Everyone gets the **same link**: `https://rohit-gayathiri.vercel.app`
 A WhatsApp message you can copy:
 
 > 🌸 With the blessings of our elders, we warmly invite you to the wedding reception of our daughter **Gayathiri** with **Rohit Reddy**
-> 📅 Saturday, 20 February 2027 · 5.00 PM onwards
-> 📍 The Liberty Ballroom, 2nd Floor, Ramada Colombo
+> 📅 Saturday, 20 February 2027 · 6.15 PM onwards
+> 📍 The Liberty Ballroom, 2nd Floor, Ramada by Wyndham, Colombo 03
 > Please open the invitation and tap *RSVP* to let us know: https://rohit-gayathiri.vercel.app
 > — Mr. & Mrs. Alagaratnam Mayuran
 

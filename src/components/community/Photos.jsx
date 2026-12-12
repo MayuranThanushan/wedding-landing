@@ -9,8 +9,8 @@ import '../../styles/photos.css';
 
 const S = {
   en: {
-    title: ['Share your', 'photos'],
-    lead: 'Took photos at the reception? Tap the button and choose them. They come straight to us.',
+    title: ['Treasured', 'moments'],
+    lead: 'If you capture any special moments during the evening, we would be so happy to see them. Simply tap below and choose your photos; they will come straight to us.',
     add: 'Add your photos',
     name: 'Your name (optional)',
     sending: (i, n) => `Sending photo ${i} of ${n}…`,
@@ -20,8 +20,8 @@ const S = {
     view: 'View all photos',
   },
   ta: {
-    title: ['உங்கள் புகைப்படங்களைப்', 'பகிருங்கள்'],
-    lead: 'விழாவில் புகைப்படங்கள் எடுத்தீர்களா? பொத்தானைத் தொட்டு அவற்றைத் தேர்ந்தெடுங்கள். அவை நேராக எங்களுக்கு வரும்.',
+    title: ['இனிய', 'நினைவுகள்'],
+    lead: 'விழாவின் இனிய தருணங்களைப் படம் பிடித்தால், அவற்றைக் காண நாங்கள் மிகவும் மகிழ்வோம். கீழே தொட்டு உங்கள் புகைப்படங்களைத் தேர்ந்தெடுங்கள்; அவை நேராக எங்களுக்கு வந்து சேரும்.',
     add: 'புகைப்படங்களைச் சேர்க்க',
     name: 'உங்கள் பெயர் (விருப்பம்)',
     sending: (i, n) => `${n} இல் ${i} அனுப்புகிறது…`,
@@ -31,8 +31,8 @@ const S = {
     view: 'அனைத்து புகைப்படங்களையும் காண',
   },
   te: {
-    title: ['మీ ఫోటోలను', 'పంచుకోండి'],
-    lead: 'రిసెప్షన్‌లో ఫోటోలు తీశారా? బటన్ నొక్కి వాటిని ఎంచుకోండి. అవి నేరుగా మాకు వస్తాయి.',
+    title: ['మధుర', 'జ్ఞాపకాలు'],
+    lead: 'వేడుకలోని మధుర క్షణాలను మీరు ఫోటోలు తీస్తే, వాటిని చూడటానికి మేము ఎంతో సంతోషిస్తాము. కింద నొక్కి మీ ఫోటోలను ఎంచుకోండి; అవి నేరుగా మాకు చేరతాయి.',
     add: 'ఫోటోలు జోడించండి',
     name: 'మీ పేరు (ఐచ్ఛికం)',
     sending: (i, n) => `${n} లో ${i} పంపుతోంది…`,

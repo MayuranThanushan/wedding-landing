@@ -18,7 +18,7 @@ export default function Poster() {
         <img className="pst-ganesha" src="/assets/art/ganesha-pink.webp" alt="" />
         <p className="pst-kicker">Welcome to the wedding reception of</p>
         <h1 className="pst-names">Gayathiri <i>&amp;</i> Rohit Reddy</h1>
-        <p className="pst-date">Saturday, 20 February 2027 · The Liberty Ballroom, 2nd Floor · Ramada Colombo</p>
+        <p className="pst-date">Saturday, 20th February 2027 · The Liberty Ballroom, 2nd Floor · Ramada by Wyndham, Colombo</p>
         <h2 className="pst-title">Find your table</h2>
         <div className="pst-qr" dangerouslySetInnerHTML={{ __html: svg }} />
         <p className="pst-how">Scan with your phone camera and type your name</p>

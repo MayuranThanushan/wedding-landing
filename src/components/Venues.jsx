@@ -59,7 +59,6 @@ export default function Venues({ events }) {
                   {v.hall && <span className="vn-cap">{pick(v.floor, lang)} · {v.name}</span>}
                   
                 </figcaption>
-                {v.photoCredit && <small className="vn-credit">{v.photoCredit}</small>}
               </figure>
 
               <div className="vn-side">

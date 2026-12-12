@@ -55,7 +55,7 @@ export default function TableFinder() {
         <img className="tf-ganesha" src="/assets/art/ganesha-pink.webp" alt="" />
         <p className="tf-welcome">{s.welcome}</p>
         <h1 className="tf-names">Gayathiri <i>&amp;</i> Rohit Reddy</h1>
-        <p className="tf-date">20 · 02 · 2027 · The Liberty Ballroom, 2nd Floor · Ramada Colombo</p>
+        <p className="tf-date">20th February 2027 · The Liberty Ballroom, 2nd Floor · Ramada by Wyndham</p>
 
         <form className="tf-card" onSubmit={go}>
           <h2>{s.title}</h2>

@@ -4,7 +4,7 @@ import { dict } from '../i18n/pick.js';
 import { RSVP } from '../i18n/rsvp.js';
 import { eventById, mainEventId, rsvpBy } from '../config/wedding.js';
 import { submitRsvp } from '../lib/api.js';
-import { fmtDate } from '../lib/format.js';
+import { longDate } from '../lib/format.js';
 import { downloadIcs } from '../lib/calendar.js';
 import Reveal from './Reveal.jsx';
 import Section from './ui/Section.jsx';
@@ -153,7 +153,7 @@ export default function Rsvp() {
   return (
     <Section id="rsvp" tone="cream" center className="rsvp"
       title={<>{s.title[0]} <em>{s.title[1]}</em></>}
-      lead={rsvpBy ? `${s.by}: ${fmtDate(`${rsvpBy}T12:00:00+05:30`, t.locale, 'Asia/Colombo', { weekday: undefined })}` : s.lead}>
+      lead={s.lead(longDate(`${rsvpBy}T12:00:00+05:30`, t.locale, 'Asia/Colombo'))}>
       <Reveal className="rv-card">{body}</Reveal>
     </Section>
   );

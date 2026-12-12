@@ -1,9 +1,8 @@
 // RSVP wording: short, plain and large-print friendly. Tamil & Telugu machine-drafted — please proof-read.
 export const RSVP = {
   en: {
-    title: ['Kindly let us', 'know'],
-    lead: 'Three quick taps and you are done.',
-    by: 'Please reply by',
+    title: ['Your presence', 'means so much to us'],
+    lead: (date) => `We would be most grateful if you could let us know by ${date} whether you will be able to join us.`,
     q1: 'Will you be able to come?',
     yes: 'Yes, we will come',
     no: 'Sorry, we can’t come',
@@ -33,9 +32,8 @@ export const RSVP = {
     tableHint: 'At the venue, scan the QR code at the entrance to see your table.',
   },
   ta: {
-    title: ['தயவுசெய்து', 'தெரியப்படுத்துங்கள்'],
-    lead: 'மூன்று எளிய தொடுதல்கள் போதும்.',
-    by: 'பதிலளிக்க வேண்டிய நாள்',
+    title: ['தங்கள் வருகை', 'எங்களுக்குப் பெருமகிழ்ச்சி'],
+    lead: (date) => `தாங்கள் கலந்துகொள்ள இயலுமா என்பதை ${date}க்குள் தெரியப்படுத்தினால் மிகவும் மகிழ்வோம்.`,
     q1: 'நீங்கள் வர இயலுமா?',
     yes: 'ஆம், வருகிறோம்',
     no: 'மன்னிக்கவும், வர இயலாது',
@@ -65,9 +63,8 @@ export const RSVP = {
     tableHint: 'நிகழ்விடத்தில் நுழைவாயிலில் உள்ள QR குறியீட்டை ஸ்கேன் செய்து உங்கள் மேசையைப் பாருங்கள்.',
   },
   te: {
-    title: ['దయచేసి మాకు', 'తెలియజేయండి'],
-    lead: 'మూడు సులభమైన ఎంపికలు చాలు.',
-    by: 'స్పందించవలసిన తేదీ',
+    title: ['మీ రాక', 'మాకు ఎంతో ఆనందం'],
+    lead: (date) => `మీరు రాగలరో లేదో ${date} లోగా తెలియజేస్తే మేము ఎంతో సంతోషిస్తాము.`,
     q1: 'మీరు రాగలరా?',
     yes: 'అవును, వస్తాము',
     no: 'క్షమించండి, రాలేము',

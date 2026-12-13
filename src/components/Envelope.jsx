@@ -16,7 +16,7 @@ export default function Envelope({ familyName, onOpenStart, onDone }) {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const plan = reduce
       ? [['leaving', 50], ['done', 450]]
-      : [['rising', 750], ['leaving', 1900], ['done', 2700]];
+      : [['rising', 1300], ['leaving', 3300], ['done', 4300]]; // ~3 s to watch the card come out
     const timers = plan.map(([s, ms]) => setTimeout(() => (s === 'done' ? onDone() : setStage(s)), ms));
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -46,7 +46,7 @@ export default function Envelope({ familyName, onOpenStart, onDone }) {
       <button className="env" onClick={open} aria-label={t.tapToOpen}>
         <span className="env-back" />
         <span className="env-card">
-          <span className="env-card-mono" aria-hidden="true">G<i>&amp;</i>R</span>
+          <span className="env-card-mono" aria-hidden="true">R<i>&amp;</i>G</span>
           <span className="env-card-title">{t.weddingInvitation}</span>
           <span className="env-card-names">Rohit Reddy &amp; Gayathiri</span>
           <span className="env-card-date">20 . 02 . 2027</span>
@@ -68,6 +68,7 @@ export default function Envelope({ familyName, onOpenStart, onDone }) {
             <path d="M0 0 H400 L200 175 Z" fill="#f2b8cb" />
             <path d="M0 1 L200 174 L400 1" stroke="url(#gold-line)" strokeWidth="2.4" fill="none" />
           </svg>
+          <img className="env-ganesha" src={`${ART}/ganesha-gold.webp`} alt="" />
         </span>
         <span className="env-seal" aria-hidden="true">
           <span className="env-seal-inner">R<i>&amp;</i>G</span>

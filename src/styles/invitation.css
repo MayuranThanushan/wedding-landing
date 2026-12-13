@@ -8,7 +8,7 @@
     radial-gradient(ellipse at 50% 110%, var(--pink-dark), transparent 55%),
     var(--pink);
   overflow: hidden;
-  transition: opacity .8s ease, visibility .8s;
+  transition: opacity 1s ease, visibility 1s;
 }
 .env-stage::before {
   content: ''; position: absolute; inset: -20%;
@@ -46,7 +46,7 @@
   background: var(--pink);
   box-shadow: inset 0 0 0 2px var(--gold-2), inset 0 0 0 6px var(--pink), inset 0 0 0 7px rgba(255, 222, 89, .6);
   color: var(--gold); text-align: center;
-  transition: transform 1.1s cubic-bezier(.2, .8, .2, 1);
+  transition: transform 1.8s cubic-bezier(.22, .75, .25, 1);
 }
 .env-card-ganesha { width: 18%; }
 .env-card-title { font-family: var(--serif); text-transform: uppercase; font-size: clamp(.8rem, 3.4vw, 1.15rem); letter-spacing: .06em; }
@@ -57,10 +57,12 @@
 .env-flap {
   position: absolute; left: 0; top: 0; width: 100%; height: 62.5%; z-index: 3;
   transform-origin: top center; transform-style: preserve-3d;
-  transition: transform .75s cubic-bezier(.4, 0, .2, 1), z-index 0s .38s;
+  transition: transform 1.25s cubic-bezier(.45, 0, .2, 1), z-index 0s .62s;
   filter: drop-shadow(0 3px 4px rgba(60, 0, 35, .35));
 }
 .env-flap svg { width: 100%; height: 100%; display: block; backface-visibility: visible; }
+.env-ganesha { position: absolute; left: 50%; top: 14%; width: 21%; height: auto; transform: translateX(-50%); filter: brightness(.82) saturate(1.4) drop-shadow(0 1px 1px rgba(90, 0, 50, .35)); pointer-events: none; transition: opacity .3s ease; }
+.is-opening .env-ganesha, .is-rising .env-ganesha, .is-leaving .env-ganesha { opacity: 0; }
 .env-seal {
   position: absolute; left: 50%; top: 62.5%; z-index: 4;
   width: clamp(54px, 15vw, 72px); aspect-ratio: 1;
@@ -69,7 +71,7 @@
   background: radial-gradient(circle at 35% 30%, #fff3b0, #e8c25a 40%, #b8862b 85%);
   box-shadow: 0 4px 10px rgba(60, 0, 35, .45), inset 0 0 0 3px rgba(255, 255, 255, .35), inset 0 0 0 6px rgba(184, 134, 43, .6);
   display: grid; place-items: center;
-  transition: transform .45s ease, opacity .45s ease;
+  transition: transform .7s ease, opacity .7s ease;
 }
 .env-seal::after {
   content: ''; position: absolute; inset: -8px; border-radius: 50%;
@@ -91,7 +93,7 @@
 .is-opening .env-seal, .is-rising .env-seal, .is-leaving .env-seal { transform: translate(-50%, -50%) scale(1.4); opacity: 0; }
 .is-opening .env-flap, .is-rising .env-flap, .is-leaving .env-flap { transform: rotateX(180deg); z-index: 0; }
 .is-rising .env-card { transform: translateY(-62%); }
-.is-leaving .env-card { transform: translateY(-62%) scale(1.25); }
+.is-leaving .env-card { transform: translateY(-62%) scale(1.25); transition-duration: 1.1s; }
 .is-opening .env-tap, .is-rising .env-tap, .is-leaving .env-tap { opacity: 0; animation: none; transition: opacity .3s; }
 
 /* =============================== RSVP (large, simple) =============================== */

@@ -14,7 +14,7 @@
 
 // ------------------------------------------------------------------ settings
 var EVENT = {
-  title: "Wedding Reception of Gayathiri & Rohit Reddy",
+  title: "Wedding Reception of Rohit Reddy & Gayathiri",
   dateIso: "2027-02-20T18:15:00+05:30", // 6.15 PM onwards, Sri Lanka time
   timeText: "6.15 PM onwards",
   place: "The Liberty Ballroom, 2nd Floor, Ramada by Wyndham",
@@ -231,8 +231,9 @@ function savePhoto_(b) {
     m[1],
     stamp + " – " + who + "." + (m[2] === "jpeg" ? "jpg" : m[2]),
   );
-  folder_().createFile(blob);
-  return { ok: true };
+  var folder = folder_();
+  folder.createFile(blob);
+  return { ok: true, folder: folder.getUrl() };
 }
 
 function folder_() {
@@ -249,7 +250,7 @@ function folderUrl_() {
 }
 
 // ------------------------------------------------------------------ table finder (QR at the venue)
-/** Matches coming families by name or phone; returns their table and everyone else at it. */
+/** Matches coming families by name or phone; returns only their own table (never who else sits there). */
 function findTable_(q) {
   q = String(q || "")
     .trim()
@@ -275,21 +276,10 @@ function findTable_(q) {
     })
     .slice(0, 6);
   var results = hits.map(function (r) {
-    var table = String(r[COL.Table - 1] || "").trim();
-    var mates = !table
-      ? []
-      : rows
-          .filter(function (o) {
-            return String(o[COL.Table - 1]).trim() === table && o !== r;
-          })
-          .map(function (o) {
-            return { name: o[COL.Name - 1], people: o[COL.People - 1] };
-          });
     return {
       name: r[COL.Name - 1],
       people: r[COL.People - 1],
-      table: table,
-      mates: mates,
+      table: String(r[COL.Table - 1] || "").trim(),
     };
   });
   return { ok: true, results: results };
@@ -350,7 +340,7 @@ function reminderHtml_(r, days) {
     '<p style="letter-spacing:3px;color:#a87a1f;font-size:12px">' +
     (days === 1 ? "SEE YOU TOMORROW" : "ONE WEEK TO GO") +
     "</p>" +
-    '<h1 style="font-weight:normal;color:#5a1d3a;margin:6px 0">Gayathiri &amp; Rohit Reddy</h1>' +
+    '<h1 style="font-weight:normal;color:#5a1d3a;margin:6px 0">Rohit Reddy &amp; Gayathiri</h1>' +
     "<p>Dear " +
     r[COL.Name - 1] +
     ",</p>" +

@@ -53,7 +53,7 @@ export default function Hero({ showRsvp }) {
     <section className="hero" id="top">
       <picture className="hero-photo" ref={photo}>
         <source media="(max-width: 700px)" srcSet="/assets/photos/hero-sm.webp" />
-        <img src="/assets/photos/hero.webp" alt="Gayathiri and Rohit Reddy" fetchpriority="high" />
+        <img src="/assets/photos/hero.webp" alt="Rohit Reddy and Gayathiri" fetchpriority="high" />
       </picture>
       <div className="hero-veil" aria-hidden="true" />
 
@@ -63,9 +63,9 @@ export default function Hero({ showRsvp }) {
 
       <div className="hero-bottom">
         <h1 className="hero-names">
-          <span><Letters text="Gayathiri" /></span>
+          <span><Letters text="Rohit Reddy" /></span>
           <span className="hero-amp">&amp;</span>
-          <span><Letters text="Rohit Reddy" from={10} /></span>
+          <span><Letters text="Gayathiri" from={12} /></span>
         </h1>
         <div className="hero-actions">
           {showRsvp && <a className="btn btn-pink" href="#rsvp">{s.rsvpCta}</a>}

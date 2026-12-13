@@ -1,4 +1,4 @@
-# Gayathiri & Rohit Reddy — Wedding reception site
+# Rohit Reddy & Gayathiri — Wedding reception site
 
 > **Going live? Follow [SETUP.md](SETUP.md) step by step.**
 

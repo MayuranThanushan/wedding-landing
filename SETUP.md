@@ -52,7 +52,7 @@ In Vercel, open the project, then **Settings → Environment Variables**. Add th
 | Name | Value |
 | --- | --- |
 | `VITE_APPS_SCRIPT_URL` | the Web app URL from step 3 |
-| `VITE_PHOTOS_URL` | the Drive folder link from **Summary → Photos folder** (it shows a "View all photos" button) |
+| `VITE_PHOTOS_URL` | the Drive folder link from **Summary → Photos folder**. *Optional:* after a guest uploads, the site shows "See everyone's photos" using the link the script sends back, even without this. |
 | `VITE_SITE_URL` | `https://rohit-gayathiri.vercel.app` (or your own domain) |
 
 Then go to **Deployments → ⋯ → Redeploy**.
@@ -65,7 +65,7 @@ Then go to **Deployments → ⋯ → Redeploy**.
 1. Open the site on your phone and tap the envelope. Music and petals start.
 2. RSVP as a test family: **Yes → 3 people → Some of each → 2 vegetarian**, with your name and phone.
 3. Check the Sheet: a new row appears in **RSVPs**, and you get a "New RSVP" email.
-4. In **Share your photos**, add one photo. It appears in the Drive folder within a few seconds.
+4. In **Treasured moments**, add one photo. It appears in the Drive folder within a few seconds, and a **See everyone's photos** button appears that opens the folder.
 5. In the Sheet, type `1` in that row's **Table** column. Open `…/tables` on the site, type the test name, and you should see Table 1.
 6. In Apps Script, run **testReminder** once to see what the reminder email looks like.
 7. Delete the test row.
@@ -76,7 +76,7 @@ Everyone gets the **same link**: `https://rohit-gayathiri.vercel.app`
 
 A WhatsApp message you can copy:
 
-> 🌸 With the blessings of our elders, we warmly invite you to the wedding reception of our daughter **Gayathiri** with **Rohit Reddy**
+> 🌸 With the blessings of our elders, we warmly invite you to the wedding reception of our daughter **Gayathiri** and **Rohit Reddy**
 > 📅 Saturday, 20 February 2027 · 6.15 PM onwards
 > 📍 The Liberty Ballroom, 2nd Floor, Ramada by Wyndham, Colombo 03
 > Please open the invitation and tap *RSVP* to let us know: https://rohit-gayathiri.vercel.app
@@ -84,10 +84,20 @@ A WhatsApp message you can copy:
 
 Replies show up in the Sheet as they come in. **File → Download → Microsoft Excel** gives you an Excel copy at any time.
 
-## 7. Before the reception
+## 7. QR codes, printed cards and poster
+
+| What | Page to open | Ready-made QR file (always the same link) |
+| --- | --- | --- |
+| Invitation card, **5 × 7 in** (127 × 178 mm), with a QR to the site | `https://rohit-gayathiri.vercel.app/card` → choose language → **Print / Save as PDF** | `https://rohit-gayathiri.vercel.app/assets/qr/invitation-qr.png` (also `.svg`) |
+| "Find your table" A4 poster for the entrance | `https://rohit-gayathiri.vercel.app/poster` → **Print this poster** | `https://rohit-gayathiri.vercel.app/assets/qr/tables-qr.png` (also `.svg`) |
+
+- Each page also has a **⬇ Download QR (PNG)** button that makes a 1600 px PNG on the spot. Use that if you move to your own domain (set `VITE_SITE_URL` first), because the ready-made files above point to `rohit-gayathiri.vercel.app`.
+- For a printer: send the PDF from **Save as PDF** with paper size 5 × 7 in, margins **None**, **Background graphics** on. Ask for 300 gsm textured / handmade-look card stock.
+
+## 8. Before the reception
 
 1. **About a week before:** fill the **Table** column for every family marked **Coming = Yes**. **Summary** shows how many guests still have no table.
-2. **Print the poster:** open `https://rohit-gayathiri.vercel.app/poster` and click **Print**. Place it at the entrance. Guests scan it, type their name, and see their table and who else is sitting there.
+2. **Print the poster:** open `https://rohit-gayathiri.vercel.app/poster` and click **Print**. Place it at the entrance. Guests scan it, type their name, and see their own table number (never other families' names).
 3. **Caterer:** **Summary** shows total guests and the vegetarian and non-vegetarian counts.
 4. **Reminder emails:** go out automatically 7 days and 1 day before, at 9 AM, to guests who gave an email. For guests without email, filter the Sheet by **Coming = Yes** and send a WhatsApp reminder.
 

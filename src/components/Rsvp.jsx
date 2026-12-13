@@ -68,7 +68,7 @@ export default function Rsvp() {
   if (done) {
     body = (
       <div className="rv-thanks">
-        <div className="rv-thanks-icon" aria-hidden="true">{done.coming ? '💛' : '🙏'}</div>
+        <div className="rv-thanks-icon" aria-hidden="true">{done.coming ? '❤️' : '🙏'}</div>
         <p className="rv-thanks-text">{done.coming ? s.thanksYes : s.thanksNo}</p>
         {done.coming && (
           <>

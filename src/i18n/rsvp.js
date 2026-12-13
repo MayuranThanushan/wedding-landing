@@ -1,7 +1,7 @@
 // RSVP wording: short, plain and large-print friendly. Tamil & Telugu machine-drafted — please proof-read.
 export const RSVP = {
   en: {
-    title: ['Your presence', 'means so much to us'],
+    title: ['We are honoured', 'to have your presence'],
     lead: (date) => `We would be most grateful if you could let us know by ${date} whether you will be able to join us.`,
     q1: 'Will you be able to come?',
     yes: 'Yes, we will come',
@@ -29,7 +29,7 @@ export const RSVP = {
     summary: (n, v, nv) => `${n} ${n === 1 ? 'person' : 'people'} · ${v} vegetarian · ${nv} non-vegetarian`,
     calendar: 'Add to my calendar',
     change: 'Change my reply',
-    tableHint: 'At the venue, scan the QR code at the entrance to see your table.',
+    tableHint: 'Please scan the QR code at the entrance to find your table.',
   },
   ta: {
     title: ['தங்கள் வருகை', 'எங்களுக்குப் பெருமகிழ்ச்சி'],

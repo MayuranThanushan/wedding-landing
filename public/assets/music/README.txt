@@ -1,5 +1,5 @@
-Background music: nadaswaram.mp3
-A 56-second loop cut from "Thakil & Nadaswaram during temple Deeparadhana",
-Wikimedia Commons, licence CC BY 4.0:
-https://commons.wikimedia.org/wiki/File:Thakil_%26_Nadaswaram_during_temple_Deeparadhana.ogg
-To use a different song, replace this file (same name) or change `music` in src/config/wedding.js.
+Background music: gowri-kalyanam.mp3 ("Gowri Kalyana"), the festive wedding song chosen by the family.
+Set in src/config/wedding.js (`music`). To change it, replace this file (same name) or point `music` at another MP3.
+
+nadaswaram.mp3 is the previous track (a 56-second loop from "Thakil & Nadaswaram during temple Deeparadhana",
+Wikimedia Commons, CC BY 4.0) and is kept only as a fallback; it is not loaded by the site.

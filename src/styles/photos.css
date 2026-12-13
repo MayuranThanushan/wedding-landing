@@ -9,3 +9,6 @@
 .ph-ok { font-weight: 600; color: #2e7d32 !important; }
 .ph-bad { color: #9b1030 !important; }
 .ph-view { justify-self: center; padding: 10px 4px; color: var(--pink-deep); font-size: 1.05rem; text-decoration: underline; text-underline-offset: 4px; }
+.ph-after { display: grid; gap: 6px; justify-items: center; animation: rise .6s ease both; }
+.ph-open { min-height: 56px; width: 100%; font-size: 1rem !important; }
+.ph-after small { font-size: .85rem; color: var(--muted); }

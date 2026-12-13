@@ -10,7 +10,7 @@ import '../../styles/photos.css';
 const S = {
   en: {
     title: ['Treasured', 'moments'],
-    lead: 'If you capture any special moments during the evening, we would be so happy to see them. Simply tap below and choose your photos; they will come straight to us.',
+    lead: 'If you capture any special moments, we would love you to share them with us. Simply tap below to upload your photos. Thank you!',
     add: 'Add your photos',
     name: 'Your name (optional)',
     sending: (i, n) => `Sending photo ${i} of ${n}…`,
@@ -18,6 +18,8 @@ const S = {
     failed: (n) => `${n} could not be sent. Please try again.`,
     more: 'Add more photos',
     view: 'View all photos',
+    viewAfter: 'See everyone’s photos',
+    viewHint: 'Opens our shared Google Drive album in a new tab.',
   },
   ta: {
     title: ['இனிய', 'நினைவுகள்'],
@@ -29,6 +31,8 @@ const S = {
     failed: (n) => `${n} அனுப்ப இயலவில்லை. மீண்டும் முயற்சிக்கவும்.`,
     more: 'மேலும் சேர்க்க',
     view: 'அனைத்து புகைப்படங்களையும் காண',
+    viewAfter: 'அனைவரின் புகைப்படங்களையும் காண',
+    viewHint: 'எங்கள் Google Drive ஆல்பம் புதிய தாவலில் திறக்கும்.',
   },
   te: {
     title: ['మధుర', 'జ్ఞాపకాలు'],
@@ -40,6 +44,8 @@ const S = {
     failed: (n) => `${n} పంపలేకపోయాము. మళ్ళీ ప్రయత్నించండి.`,
     more: 'మరిన్ని జోడించండి',
     view: 'అన్ని ఫోటోలు చూడండి',
+    viewAfter: 'అందరి ఫోటోలు చూడండి',
+    viewHint: 'మా Google Drive ఆల్బమ్ కొత్త ట్యాబ్‌లో తెరుచుకుంటుంది.',
   },
 };
 
@@ -50,6 +56,7 @@ export default function Photos() {
   const input = useRef(null);
   const [name, setName] = useState(() => { try { return JSON.parse(localStorage.getItem('rg-my-rsvp'))?.name || ''; } catch { return ''; } });
   const [state, setState] = useState({ phase: 'idle', i: 0, n: 0, ok: 0, bad: 0 });
+  const [folder, setFolder] = useState(photosFolderUrl);
 
   const pick = () => input.current?.click();
   const onFiles = async (e) => {
@@ -59,7 +66,11 @@ export default function Photos() {
     let ok = 0; let bad = 0;
     for (let i = 0; i < files.length; i += 1) {
       setState({ phase: 'sending', i: i + 1, n: files.length, ok, bad });
-      try { await uploadPhoto(files[i], name.trim()); ok += 1; } catch { bad += 1; }
+      try {
+        const res = await uploadPhoto(files[i], name.trim());
+        if (res?.folder) setFolder((f) => f || res.folder);
+        ok += 1;
+      } catch { bad += 1; }
     }
     setState({ phase: 'done', i: files.length, n: files.length, ok, bad });
   };
@@ -83,7 +94,12 @@ export default function Photos() {
           {state.phase === 'done' && state.ok > 0 && <p className="ph-ok">✓ {s.done(state.ok)}</p>}
           {state.phase === 'done' && state.bad > 0 && <p className="ph-bad">{s.failed(state.bad)}</p>}
         </div>
-        {photosFolderUrl && <a className="ph-view" href={photosFolderUrl} target="_blank" rel="noreferrer">🖼 {s.view}</a>}
+        {folder && state.phase === 'done' && state.ok > 0 ? (
+          <div className="ph-after">
+            <a className="btn btn-ghost ph-open" href={folder} target="_blank" rel="noreferrer">🖼 {s.viewAfter} ↗</a>
+            <small>{s.viewHint}</small>
+          </div>
+        ) : folder && <a className="ph-view" href={folder} target="_blank" rel="noreferrer">🖼 {s.view}</a>}
       </Reveal>
     </Section>
   );

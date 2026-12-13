@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { SITE_URL } from '../config/wedding.js';
+import { downloadQrPng } from '../lib/qr.js';
+import { BananaLeaves, HangingLamp, Kolam, LotusPots } from '../components/ui/CardArt.jsx';
 import '../styles/poster.css';
 
 /** Printable A4 "Find your table" poster with the QR code for /tables. Open /poster and print. */
@@ -13,11 +15,22 @@ export default function Poster() {
   }, [url]);
   return (
     <div className="pst">
-      <button className="pst-print" onClick={() => window.print()}>🖨 Print this poster</button>
+      <div className="pst-btns">
+        <button className="pst-print" onClick={() => window.print()}>🖨 Print this poster</button>
+        <button className="pst-print ghost" onClick={() => downloadQrPng(url, 'tables-qr.png')}>⬇ Download QR (PNG)</button>
+      </div>
       <div className="pst-page">
-        <span className="pst-mono" aria-hidden="true">G<i>&amp;</i>R</span>
+        <div className="pst-art" aria-hidden="true">
+          <BananaLeaves className="pst-leaves tl" />
+          <BananaLeaves className="pst-leaves br" />
+          <HangingLamp className="pst-lamp a" chain={9} />
+          <HangingLamp className="pst-lamp b" chain={5} />
+          <LotusPots className="pst-pots" />
+        </div>
+        <Kolam className="pst-kolam" />
+        <span className="pst-mono" aria-hidden="true">R<i>&amp;</i>G</span>
         <p className="pst-kicker">Welcome to the wedding reception of</p>
-        <h1 className="pst-names">Gayathiri <i>&amp;</i> Rohit Reddy</h1>
+        <h1 className="pst-names">Rohit Reddy <i>&amp;</i> Gayathiri</h1>
         <p className="pst-date">Saturday, 20th February 2027 · The Liberty Ballroom, 2nd Floor · Ramada by Wyndham, Colombo</p>
         <h2 className="pst-title">Find your table</h2>
         <div className="pst-qr" dangerouslySetInnerHTML={{ __html: svg }} />

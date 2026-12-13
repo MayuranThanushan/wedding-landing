@@ -1,0 +1,154 @@
+/* =====================================================================
+   Invitation card — traditional South-Indian style:
+   textured handmade paper, banana leaves, hanging brass lamps, lotus pots, kolam.
+   Colours: kumkum red, turmeric/brass gold, leaf green, deep maroon ink.
+   ===================================================================== */
+.iv {
+  --k-red: #b3202a;
+  --k-maroon: #6b1424;
+  --k-brass: #9a6b1c;
+  --k-ink: #4a2a1f;
+  --k-muted: #7a5a48;
+  --k-paper: #f4ead8;
+  --k-line: rgba(154, 107, 28, .55);
+  background: radial-gradient(ellipse at 50% 0%, #f7efe0, #efe2cb 70%);
+  padding-top: clamp(56px, 9vw, 110px);
+}
+.iv-card {
+  --k-red: #b3202a; --k-maroon: #6b1424; --k-brass: #9a6b1c; --k-ink: #4a2a1f; --k-muted: #7a5a48; --k-paper: #f4ead8; --k-line: rgba(154, 107, 28, .55);
+  position: relative; width: min(100%, 680px); margin: 0 auto;
+}
+
+/* ---------- paper ---------- */
+.iv-paper {
+  position: relative; overflow: hidden; isolation: isolate; text-align: center; color: var(--k-ink);
+  padding: clamp(150px, 30vw, 220px) clamp(22px, 7vw, 64px) clamp(176px, 40vw, 240px);
+  border-radius: 14px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .32 0 0 0 0 .18 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 60% 40% at 50% 42%, rgba(236, 64, 122, .10), transparent 70%),
+    radial-gradient(ellipse 50% 30% at 30% 70%, rgba(255, 193, 7, .10), transparent 70%),
+    linear-gradient(180deg, #f7eedd, var(--k-paper) 50%, #efe1c8);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 40px 80px -40px rgba(74, 42, 31, .55), 0 2px 6px rgba(74, 42, 31, .15);
+}
+/* double border: brass + kumkum hairline */
+.iv-paper::before, .iv-paper::after { content: ''; position: absolute; pointer-events: none; border-radius: 8px; z-index: 2; }
+.iv-paper::before { inset: 10px; border: 1.5px solid var(--k-line); }
+.iv-paper::after { inset: 15px; border: 1px solid rgba(179, 32, 42, .35); }
+.iv-paper > * { position: relative; z-index: 1; }
+
+/* ---------- illustrations ---------- */
+.iv-art { position: absolute !important; inset: 0; z-index: 0 !important; pointer-events: none; }
+.iv-art svg { position: absolute; height: auto; overflow: visible; }
+.iv-thoranam { left: 0; top: 8px; width: 100%; }
+.iv-leaves.tl { left: -2%; top: -1%; width: clamp(130px, 34%, 230px); }
+.iv-leaves.br { right: -2%; bottom: -1%; width: clamp(96px, 24%, 170px); transform: scale(-1, -1); }
+.iv-lamp { top: 14px; }
+.iv-lamp.a { right: 15%; width: clamp(40px, 11%, 64px); }
+.iv-lamp.b { right: 5%; width: clamp(34px, 9%, 54px); }
+.iv-pots { left: 4%; bottom: 16px; width: clamp(160px, 42%, 250px); }
+.ca-swing { transform-origin: 30px 0; animation: ca-swing 3.6s ease-in-out infinite; animation-delay: var(--bd, 0s); }
+@keyframes ca-swing { 0%, 100% { transform: rotate(-3.5deg); } 50% { transform: rotate(3.5deg); } }
+.ca-sway { transform-origin: 0 100%; animation: ca-sway 7s ease-in-out infinite; }
+@keyframes ca-sway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(1.6deg); } }
+.ca-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: ca-flicker 1.4s ease-in-out infinite alternate; }
+@keyframes ca-flicker { 0% { transform: scale(1, 1); opacity: .95; } 50% { transform: scale(.88, 1.12); } 100% { transform: scale(1.06, .92); opacity: 1; } }
+
+/* ---------- words ---------- */
+.iv-kolam { display: block; width: clamp(62px, 15vw, 84px); margin: 0 auto 6px; }
+/* Lord Ganesha at the top: the gold line art, deepened to brass so it reads on the paper */
+.iv-ganesha { display: block; width: clamp(66px, 16vw, 92px); height: auto; margin: 0 auto 4px; filter: brightness(.52) saturate(1.7) sepia(.3) drop-shadow(0 1px 0 rgba(255, 255, 255, .5)); }
+.iv-mono { margin: 0 0 14px; font-family: var(--display); font-size: clamp(1.6rem, 5vw, 2rem); font-weight: 500; color: var(--k-maroon); line-height: 1; }
+.iv-mono i { font-family: var(--script); font-style: normal; color: var(--k-red); margin: 0 .08em; font-size: 1.1em; }
+.iv-hosts { margin: 0 0 4px; display: grid; justify-items: center; gap: 2px; font-family: var(--display); font-weight: 600; font-size: clamp(1.3rem, 4.2vw, 1.85rem); line-height: 1.15; color: #1f2a5a; }
+.iv-hosts-amp { font-family: var(--script); font-weight: 400; font-size: 1em; color: var(--k-red); line-height: .9; }
+.iv-request { margin: 12px auto 6px; max-width: 24em; font-family: var(--display); font-style: italic; font-size: clamp(1.08rem, 2.8vw, 1.3rem); line-height: 1.4; color: var(--k-ink); }
+.iv-couple { margin: 6px 0 2px; display: grid; justify-items: center; font-family: var(--display); font-weight: 600; font-size: clamp(2.1rem, 7vw, 3.3rem); line-height: 1.04; color: var(--k-maroon); }
+.iv-weds { font-family: var(--script); font-weight: 400; font-size: .72em; line-height: 1.1; color: var(--k-red); }
+:lang(ta) .iv-couple, :lang(te) .iv-couple { font-size: clamp(1.5rem, 5vw, 2.3rem); line-height: 1.3; }
+:lang(ta) .iv-weds, :lang(te) .iv-weds { font-family: var(--display); }
+
+.iv-rule { display: block; width: min(100%, 300px); height: auto; margin: 14px auto; }
+.iv-rule.small { width: 200px; margin: 22px auto 10px; }
+.iv-rule path[stroke] { stroke: var(--k-brass); }
+.iv-occasion { margin: 2px 0 12px; font-family: var(--script); font-size: clamp(2rem, 6.4vw, 2.7rem); line-height: 1.1; color: var(--k-red); }
+:lang(ta) .iv-occasion, :lang(te) .iv-occasion { font-family: var(--display); font-weight: 600; font-size: clamp(1.3rem, 4vw, 1.7rem); }
+
+.iv-date { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; max-width: 440px; margin: 0 auto; }
+.iv-date-side { position: relative; padding: 8px 0; border-top: 1px solid var(--k-line); border-bottom: 1px solid var(--k-line); font-family: var(--caps); font-size: clamp(.68rem, 1.9vw, .82rem); letter-spacing: .14em; text-transform: uppercase; color: var(--k-maroon); }
+.iv-date-mid { display: grid; justify-items: center; line-height: 1; color: var(--k-maroon); }
+.iv-date-mid b { font-family: var(--display); font-weight: 600; font-size: clamp(3rem, 9vw, 4.2rem); color: var(--k-red); font-variant-numeric: lining-nums; }
+.iv-date-mid sup { font-size: .38em; vertical-align: super; margin-left: 1px; }
+.iv-date-mid span { font-family: var(--caps); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; margin-top: 4px; }
+.iv-dinner { margin: 10px 0 0; font-family: var(--display); font-style: italic; font-size: clamp(1.05rem, 2.8vw, 1.25rem); color: var(--k-brass); }
+
+.iv-place { margin: 14px auto 0; max-width: 360px; padding: 12px 10px; border-top: 1px dashed var(--k-line); border-bottom: 1px dashed var(--k-line); }
+.iv-place p { margin: 0; }
+.iv-hall { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(1.35rem, 4vw, 1.75rem); color: #1f2a5a; }
+.iv-floor { font-family: var(--caps); font-size: .72rem; letter-spacing: .22em; text-transform: uppercase; color: var(--k-brass); }
+.iv-venue { margin: 2px 0 0; }
+.iv-venue strong { font-family: var(--display); font-weight: 700; font-size: clamp(1.15rem, 3.4vw, 1.35rem); color: var(--k-maroon); }
+.iv-address { font-size: .9rem; font-weight: 600; color: var(--k-ink); }
+
+.iv-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 18px; margin-top: 18px; }
+.iv-link { border: 0; background: none; padding: 4px 0; color: var(--k-red); font-size: .9rem; font-weight: 500; text-decoration: none; border-bottom: 1px solid rgba(179, 32, 42, .35); }
+.iv-closing { margin: 0 auto; max-width: 26em; font-family: var(--display); font-style: italic; font-size: 1.15rem; color: var(--k-muted); }
+.iv-sep { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 16px auto 12px; width: min(100%, 220px); }
+.iv-sep span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--k-line)); }
+.iv-sep span:last-child { transform: scaleX(-1); }
+.iv-sep i { width: 7px; height: 7px; transform: rotate(45deg); background: var(--k-red); box-shadow: 0 0 0 3px var(--k-paper), 0 0 0 4px var(--k-line); }
+.iv-note { margin: 0 auto; max-width: 30em; font-size: .86rem; line-height: 1.55; color: var(--k-muted); }
+.iv-signoff { margin: 18px 0 0; font-family: var(--display); font-style: italic; font-size: 1.05rem; color: var(--k-muted); }
+.iv-signers { margin: 2px 0 0; font-family: var(--display); font-weight: 600; font-size: clamp(1.2rem, 3.4vw, 1.45rem); color: var(--k-maroon); }
+
+.cal-menu { position: relative; }
+.cal-pop { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); bottom: calc(100% + 6px); min-width: 210px; display: grid; background: #fff; border-radius: 14px; box-shadow: 0 20px 40px -14px rgba(74, 42, 31, .4); overflow: hidden; text-align: left; }
+.cal-pop a, .cal-pop button { padding: .75em 1em; border: 0; background: none; color: var(--k-ink); text-decoration: none; font-size: .9rem; text-align: left; }
+.cal-pop a:hover, .cal-pop button:hover { background: #f7eedd; }
+
+@media (max-width: 560px) {
+  .iv-paper { padding-left: 20px; padding-right: 20px; }
+  .iv-date { gap: 8px; }
+  .iv-date-side { font-size: .62rem; letter-spacing: .08em; }
+}
+
+/* ---------- entrance (website only; the printed card is static) ---------- */
+.iv-card { perspective: 1600px; }
+.iv-card:not(.is-print) .iv-paper { transform-origin: 50% 0; opacity: 0; transform: rotateX(-60deg) translateY(30px); }
+.iv-card.is-in:not(.is-print) .iv-paper { animation: unfold 1.3s cubic-bezier(.2, .85, .25, 1) forwards; }
+@keyframes unfold { 55% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+
+.iv-card:not(.is-print) .iv-paper > :not(.iv-art) { opacity: 0; transform: translateY(10px); }
+.iv-card.is-in:not(.is-print) .iv-paper > :not(.iv-art) { animation: rise .7s ease forwards; animation-delay: calc(.5s + var(--n, 8) * .1s); }
+.iv-paper > :nth-child(2) { --n: 0; } .iv-paper > :nth-child(3) { --n: 1; } .iv-paper > :nth-child(4) { --n: 2; }
+.iv-paper > :nth-child(5) { --n: 3; } .iv-paper > :nth-child(6) { --n: 4; } .iv-paper > :nth-child(7) { --n: 5; }
+.iv-paper > :nth-child(8) { --n: 6; } .iv-paper > :nth-child(9) { --n: 7; } .iv-paper > :nth-child(10) { --n: 8; }
+.iv-paper > :nth-child(11) { --n: 9; } .iv-paper > :nth-child(12) { --n: 10; }
+
+.iv-card:not(.is-print) .iv-leaves.tl { opacity: 0; transform: translate(-30px, -30px) rotate(-8deg); }
+.iv-card:not(.is-print) .iv-leaves.br { opacity: 0; transform: scale(-1, -1) translate(-30px, -30px) rotate(-8deg); }
+.iv-card:not(.is-print) .iv-lamp { opacity: 0; transform: translateY(-70px); }
+.iv-card:not(.is-print) .iv-thoranam { opacity: 0; transform: translateY(-20px); }
+.iv-card.is-in:not(.is-print) .iv-thoranam { animation: art-in 1s ease forwards .6s; }
+.iv-card:not(.is-print) .iv-pots { opacity: 0; transform: translateY(40px); }
+.iv-card.is-in:not(.is-print) .iv-leaves.tl { animation: art-in-tl 1.4s cubic-bezier(.2, .8, .2, 1) forwards .5s; }
+.iv-card.is-in:not(.is-print) .iv-leaves.br { animation: art-in-br 1.4s cubic-bezier(.2, .8, .2, 1) forwards .8s; }
+.iv-card.is-in:not(.is-print) .iv-lamp { animation: art-in 1.2s cubic-bezier(.3, 1.5, .5, 1) forwards .9s; }
+.iv-card.is-in:not(.is-print) .iv-lamp.b { animation-delay: 1.1s; }
+.iv-card.is-in:not(.is-print) .iv-pots { animation: art-in 1.1s cubic-bezier(.2, .8, .2, 1) forwards 1.2s; }
+@keyframes art-in { to { opacity: 1; transform: none; } }
+@keyframes art-in-tl { to { opacity: 1; transform: none; } }
+@keyframes art-in-br { to { opacity: 1; transform: scale(-1, -1); } }
+.iv-card.is-in:not(.is-print) .orn-rule path { animation: draw 1.6s ease forwards 1.3s; }
+.iv-card:not(.is-print) .orn-rule path { stroke-dasharray: 260; stroke-dashoffset: 260; }
+
+/* the printed card never animates */
+.iv-card.is-print .ca-swing, .iv-card.is-print .ca-sway, .iv-card.is-print .ca-flame { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .iv-card .iv-paper, .iv-card .iv-paper > *, .iv-card .iv-art svg { opacity: 1 !important; animation: none !important; }
+  .iv-card .iv-paper, .iv-card .iv-paper > :not(.iv-art), .iv-leaves.tl, .iv-lamp, .iv-pots { transform: none !important; }
+  .iv-leaves.br { transform: scale(-1, -1) !important; }
+  .ca-swing, .ca-sway, .ca-flame { animation: none !important; }
+  .orn-rule path { stroke-dashoffset: 0 !important; }
+}

@@ -49,14 +49,14 @@ export async function shrinkImage(file, max = 1600, quality = 0.82) {
   return c.toDataURL('image/jpeg', quality);
 }
 
-/** Sends one photo to the couple's Google Drive folder. */
+/** Sends one photo to the couple's Google Drive folder. Resolves to { ok, folder } (the folder's share link). */
 export async function uploadPhoto(file, name = '') {
   const data = await shrinkImage(file);
   if (DEMO) { const d = demo(); d.photos += 1; saveDemo(d); return delay({ ok: true }, 700); }
   return post({ action: 'upload', name, data });
 }
 
-/** Table finder: [{ name, people, table, mates: [{ name, people }] }] */
+/** Table finder: [{ name, people, table }] — only the family's own table, never their table-mates. */
 export async function findTable(q) {
   if (DEMO) {
     const d = demo(); const low = String(q).toLowerCase(); const qd = digits(q);
@@ -67,10 +67,7 @@ export async function findTable(q) {
       { name: 'Nadarajah Family', phone: '0778889999', people: 5, table: '7', coming: true },
     ];
     const hits = sample.filter((r) => r.name.toLowerCase().includes(low) || (qd.length >= 6 && digits(r.phone).endsWith(qd.slice(-9))));
-    return delay(hits.slice(0, 6).map((r) => ({
-      name: r.name, people: r.people, table: r.table || '',
-      mates: r.table ? sample.filter((o) => o !== r && o.table === r.table).map((o) => ({ name: o.name, people: o.people })) : [],
-    })));
+    return delay(hits.slice(0, 6).map((r) => ({ name: r.name, people: r.people, table: r.table || '' })));
   }
   const res = await fetch(`${URL}?action=table&q=${encodeURIComponent(q)}`);
   const data = await res.json();

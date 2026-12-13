@@ -27,7 +27,7 @@ export default function Invitation() {
 
   const handleOpen = () => {
     setPlaying(true);
-    setTimeout(petalShower, 900);
+    setTimeout(petalShower, 1500);
     try { sessionStorage.setItem('opened', '1'); } catch { /* ignore */ }
   };
 

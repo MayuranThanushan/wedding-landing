@@ -126,6 +126,12 @@ html.menu-open .nav-cta { display: none; }
   .hero-names { flex-direction: column; align-items: flex-start; font-size: clamp(4rem, 6.4vw, 6.4rem); line-height: .95; }
   .hero-when, .hero-actions { justify-content: flex-start; }
 }
+@media (max-width: 999px) {
+  /* The photo has spare room on the bride's side but none on the groom's. Zoom in a little and
+     crop that spare strip, so the couple sits in the middle of the screen at full width. */
+  .hero-photo { left: 0; right: auto; width: 113%; margin-left: -11%; transform-origin: 50% 0; }
+  .hero-photo img { object-fit: cover; object-position: 50% 12%; transform-origin: 60% 30%; }
+}
 @media (max-width: 700px) {
   .hero-top { padding-top: calc(max(10px, env(safe-area-inset-top)) + 66px); }
   .hero-kicker { font-size: .66rem; letter-spacing: .2em; }
@@ -146,83 +152,6 @@ html.menu-open .nav-cta { display: none; }
 .live-btn { flex-shrink: 0; text-decoration: none; padding: .6em 1em; border-radius: 14px; background: var(--pink); color: #fff; font-size: .78rem; font-weight: 600; }
 .live-x { border: 0; background: none; color: var(--muted); font-size: 1.3rem; padding: 0 4px; }
 
-/* ---------------------------------------------------------------- Invitation card */
-.iv { background: radial-gradient(ellipse at 50% 0%, var(--blush), var(--ivory) 60%); padding-top: clamp(56px, 9vw, 110px); }
-.iv-card { position: relative; width: min(100%, 680px); margin: 0 auto; padding-top: 26px; }
-.iv-paper {
-  position: relative; text-align: center; overflow: hidden;
-  padding: clamp(86px, 13vw, 120px) clamp(22px, 7vw, 70px) clamp(36px, 6vw, 56px);
-  border-radius: 50% 50% 22px 22px / clamp(170px, 30vw, 300px) clamp(170px, 30vw, 300px) 22px 22px;
-  background:
-    url(/assets/art/mandala-gold.webp) center 46% / 92% no-repeat,
-    radial-gradient(ellipse at 50% 0%, #fff6f8, #fffaf3 55%, #fbf2e6);
-  background-blend-mode: soft-light, normal;
-  box-shadow: 0 0 0 1px var(--hair), 0 0 0 9px #fffaf3, 0 0 0 10px var(--gold), 0 50px 90px -50px rgba(90, 29, 58, .45);
-}
-.iv-paper::before {
-  content: ''; position: absolute; inset: 14px; pointer-events: none;
-  border: 1px solid var(--hair); border-radius: inherit;
-}
-.iv-paper > * { position: relative; }
-.iv-paper::after { content: ''; position: absolute; inset: 0; background: rgba(255, 250, 244, .82); pointer-events: none; z-index: 0; }
-.iv-paper > *:not(.iv-corner) { z-index: 1; }
-.iv-bell { position: absolute; z-index: 2; top: 0; width: clamp(22px, 4vw, 30px); height: auto; }
-.iv-bell.l { left: 13%; }
-.iv-bell.r { right: 13%; }
-.orn-bell-swing { transform-origin: 20px 0; animation: bell 3.4s ease-in-out infinite; animation-delay: var(--bd); }
-@keyframes bell { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
-.iv-corner { position: absolute; z-index: 1; width: clamp(56px, 11vw, 90px); bottom: 18px; }
-.iv-corner.bl { left: 18px; }
-.iv-corner.br { right: 18px; transform: scaleX(-1); }
-.iv-medallion { width: 84px; height: 84px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, #fff, #fdeef3); box-shadow: 0 0 0 1px var(--gold), 0 0 0 5px #fffaf3, 0 0 0 6px var(--hair); }
-.iv-mono { font-family: var(--display); font-size: 1.7rem; font-weight: 500; letter-spacing: .02em; color: var(--pink-dark); }
-.iv-mono i { font-style: italic; color: var(--gold); margin: 0 .06em; }
-.iv-srirastu { margin: 0; font-family: var(--caps); font-size: .82rem; letter-spacing: .12em; color: var(--pink-deep); }
-.iv-invocation { margin: 2px 0 18px; font-family: var(--serif); font-size: .85rem; letter-spacing: .12em; color: var(--gold-deep); }
-.iv-blessing { margin: 0 0 14px; font-family: var(--display); font-style: italic; font-size: clamp(1.05rem, 2.6vw, 1.25rem); color: var(--muted); }
-.iv-hosts { margin: 6px 0 4px; display: grid; justify-items: center; gap: 2px; font-family: var(--display); font-weight: 600; font-size: clamp(1.35rem, 4.2vw, 1.9rem); line-height: 1.15; color: var(--pink-dark); }
-.iv-hosts-amp { font-style: italic; font-weight: 400; font-size: .8em; color: var(--gold); }
-.iv-request { margin: 14px auto 6px; max-width: 26em; font-family: var(--display); font-size: clamp(1.05rem, 2.6vw, 1.25rem); color: var(--ink); }
-.iv-couple { margin: 8px 0 2px; display: grid; justify-items: center; font-family: var(--display); font-weight: 500; font-size: clamp(1.9rem, 5.6vw, 3rem); line-height: 1.08;
-  background: linear-gradient(135deg, #b5417a, #8f2a57 45%, #c0477a); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.iv-weds { font-style: italic; font-weight: 400; font-size: .55em; margin: .1em 0; background: none; color: var(--gold-deep); -webkit-text-fill-color: var(--gold-deep); }
-.iv-rule { display: block; width: min(100%, 300px); height: auto; margin: 14px auto; }
-.iv-rule.small { width: 200px; margin: 22px auto 10px; }
-.iv-occasion { margin: 4px 0 10px; font-family: var(--caps); font-size: .8rem; letter-spacing: .3em; text-transform: uppercase; color: var(--gold-deep); }
-.iv-date { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; max-width: 440px; margin: 0 auto; }
-.iv-date-side { padding: 8px 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); font-family: var(--caps); font-size: clamp(.68rem, 1.9vw, .82rem); letter-spacing: .14em; text-transform: uppercase; color: var(--pink-dark); }
-.iv-date-mid { display: grid; justify-items: center; line-height: 1; color: var(--pink-dark); }
-.iv-date-mid b { font-family: var(--display); font-weight: 500; font-size: clamp(3rem, 9vw, 4.2rem); color: var(--pink); font-variant-numeric: lining-nums; }
-.iv-date-mid span { font-family: var(--caps); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; margin-top: 4px; }
-.iv-place { margin: 14px auto 0; max-width: 360px; padding: 12px 10px; border-top: 1px solid var(--hair-soft); border-bottom: 1px solid var(--hair-soft); }
-.iv-place p { margin: 0; }
-.iv-place .iv-hall { margin: 0; font-weight: 700; }
-.iv-venue strong { font-family: var(--display); font-weight: 700; font-size: clamp(1.15rem, 3.4vw, 1.35rem); color: var(--pink-dark); }
-.iv-address { font-size: .9rem; font-weight: 600; color: var(--ink); }
-.iv-date-mid sup { font-size: .38em; vertical-align: super; margin-left: 1px; }
-.iv-signoff { margin: 16px 0 0; font-family: var(--display); font-style: italic; font-size: 1.05rem; color: var(--muted); }
-.iv-signers { margin: 2px 0 0; font-family: var(--display); font-weight: 600; font-size: clamp(1.15rem, 3.4vw, 1.4rem); color: var(--pink-dark); }
-.iv-floor { margin: 0; font-family: var(--caps); font-size: .72rem; letter-spacing: .22em; text-transform: uppercase; color: var(--gold-deep); }
-.iv-hall { margin: 16px 0 0; font-family: var(--display); font-weight: 600; font-size: clamp(1.35rem, 4vw, 1.75rem); color: var(--pink-dark); }
-.iv-venue { margin: 2px 0 0; }
-.iv-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 18px; margin-top: 18px; }
-.iv-link { border: 0; background: none; padding: 4px 0; color: var(--pink-deep); font-size: .86rem; font-weight: 500; text-decoration: none; border-bottom: 1px solid rgba(194, 71, 124, .35); }
-.iv-closing { margin: 0; font-family: var(--display); font-style: italic; font-size: 1.12rem; color: var(--muted); }
-.iv-note { margin: 10px auto 0; max-width: 30em; font-size: .78rem; color: #a3899a; }
-.cal-menu { position: relative; }
-.cal-pop { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); bottom: calc(100% + 6px); min-width: 210px; display: grid; background: #fff; border-radius: 14px; box-shadow: 0 20px 40px -14px rgba(90, 29, 58, .4); overflow: hidden; text-align: left; }
-.cal-pop a, .cal-pop button { padding: .75em 1em; border: 0; background: none; color: var(--ink); text-decoration: none; font-size: .9rem; text-align: left; }
-.cal-pop a:hover, .cal-pop button:hover { background: var(--blush); }
-:lang(ta) .iv-couple, :lang(te) .iv-couple { font-size: clamp(1.4rem, 4.6vw, 2.2rem); }
-@media (max-width: 560px) {
-  .iv-paper { padding-left: 20px; padding-right: 20px; }
-  .iv-date { gap: 8px; }
-  .iv-date-side { font-size: .62rem; letter-spacing: .08em; }
-  .iv-medallion { width: 68px; height: 68px; }
-  .iv-medallion img { width: 46px; }
-  .iv-corner { width: 48px; bottom: 14px; }
-  .iv-corner.bl { left: 12px; } .iv-corner.br { right: 12px; }
-}
 @media (prefers-reduced-motion: reduce) { .orn-bell-swing, .hero-photo img { animation: none; } }
 
 /* ---------------------------------------------------------------- Venue */

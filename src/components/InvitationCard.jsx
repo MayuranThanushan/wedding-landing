@@ -5,8 +5,10 @@ import { SHELL } from '../i18n/shell.js';
 import { eventById, mainEventId, venues } from '../config/wedding.js';
 import { eventWhen, fmtDate, ordinal } from '../lib/format.js';
 import { downloadIcs, googleCalUrl } from '../lib/calendar.js';
-import { Bell, LotusRule, PaisleyCorner } from './ui/Ornaments.jsx';
+import { LotusRule, Thoranam } from './ui/Ornaments.jsx';
+import { BananaLeaves, HangingLamp, LotusPots } from './ui/CardArt.jsx';
 import useInView from '../lib/useInView.js';
+import '../styles/card.css';
 
 export const directionsLink = (v) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(v.mapQuery)}`;
 
@@ -50,10 +52,17 @@ export default function InvitationCard({ printable = false, qrSvg = '' }) {
 
   return (
     <div ref={ref} className={`iv-card ${printable ? 'is-print' : ''} ${printable || inView ? 'is-in' : ''}`}>
-      <Bell className="iv-bell l" /><Bell className="iv-bell r" delay={0.6} />
       <div className="iv-paper">
-        <PaisleyCorner className="iv-corner bl" /><PaisleyCorner className="iv-corner br" />
-        <div className="iv-medallion" aria-hidden="true"><span className="iv-mono">G<i>&amp;</i>R</span></div>
+        <div className="iv-art" aria-hidden="true">
+          <Thoranam className="iv-thoranam" count={17} />
+          <BananaLeaves className="iv-leaves tl" />
+          <BananaLeaves className="iv-leaves br" />
+          <HangingLamp className="iv-lamp a" chain={9} />
+          <HangingLamp className="iv-lamp b" chain={5} delay={0.7} />
+          <LotusPots className="iv-pots" />
+        </div>
+        <img className="iv-ganesha" src="/assets/art/ganesha-gold.webp" alt="" aria-hidden="true" />
+        <p className="iv-mono" aria-hidden="true">R<i>&amp;</i>G</p>
         <p className="iv-hosts">
           <span>{i.hosts[0]}</span>
           <span className="iv-hosts-amp">&amp;</span>
@@ -78,6 +87,7 @@ export default function InvitationCard({ printable = false, qrSvg = '' }) {
           </span>
           <span className="iv-date-side">{eventWhen(ev, t).time}</span>
         </div>
+        <p className="iv-dinner">{i.dinner}</p>
 
         <div className="iv-place">
           <p className="iv-hall">{v.hall}</p>
@@ -95,6 +105,7 @@ export default function InvitationCard({ printable = false, qrSvg = '' }) {
 
         <LotusRule className="iv-rule small" />
         <p className="iv-closing">{i.closing}</p>
+        <p className="iv-sep" aria-hidden="true"><span /><i /><span /></p>
         <p className="iv-note">{i.note}</p>
         <p className="iv-signoff">{i.signoff}</p>
         <p className="iv-signers">{i.signers}</p>

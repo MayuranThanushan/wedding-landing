@@ -1,7 +1,7 @@
 // RSVP wording: short, plain and large-print friendly. Tamil & Telugu machine-drafted — please proof-read.
 export const RSVP = {
   en: {
-    title: ['Your presence', 'means so much to us'],
+    title: ['We are honoured', 'to have your presence'],
     lead: (date) => `We would be most grateful if you could let us know by ${date} whether you will be able to join us.`,
     q1: 'Will you be able to come?',
     yes: 'Yes, we will come',
@@ -14,7 +14,7 @@ export const RSVP = {
     mixed: 'Some of each',
     howManyVeg: 'How many vegetarian?',
     q4: 'Your name and phone number',
-    name: 'Name (e.g. Kumar family)',
+    name: 'Name',
     phone: 'Phone / WhatsApp number',
     addEmail: '+ Add an email for a reminder (optional)',
     email: 'Email (optional)',
@@ -29,7 +29,7 @@ export const RSVP = {
     summary: (n, v, nv) => `${n} ${n === 1 ? 'person' : 'people'} · ${v} vegetarian · ${nv} non-vegetarian`,
     calendar: 'Add to my calendar',
     change: 'Change my reply',
-    tableHint: 'At the venue, scan the QR code at the entrance to see your table.',
+    tableHint: 'Please scan the QR code at the entrance to find your table.',
   },
   ta: {
     title: ['தங்கள் வருகை', 'எங்களுக்குப் பெருமகிழ்ச்சி'],
@@ -45,7 +45,7 @@ export const RSVP = {
     mixed: 'இரண்டும்',
     howManyVeg: 'எத்தனை பேர் சைவம்?',
     q4: 'உங்கள் பெயர் மற்றும் தொலைபேசி எண்',
-    name: 'பெயர் (எ.கா. குமார் குடும்பம்)',
+    name: 'பெயர்',
     phone: 'தொலைபேசி / WhatsApp எண்',
     addEmail: '+ நினைவூட்டலுக்கு மின்னஞ்சல் (விருப்பம்)',
     email: 'மின்னஞ்சல் (விருப்பம்)',
@@ -76,7 +76,7 @@ export const RSVP = {
     mixed: 'రెండూ',
     howManyVeg: 'ఎంత మంది శాఖాహారులు?',
     q4: 'మీ పేరు మరియు ఫోన్ నంబర్',
-    name: 'పేరు (ఉదా. కుమార్ కుటుంబం)',
+    name: 'పేరు',
     phone: 'ఫోన్ / WhatsApp నంబర్',
     addEmail: '+ రిమైండర్ కోసం ఇమెయిల్ (ఐచ్ఛికం)',
     email: 'ఇమెయిల్ (ఐచ్ఛికం)',

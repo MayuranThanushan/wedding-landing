@@ -35,8 +35,6 @@ export default function Poster() {
         <h2 className="pst-title">Find your table</h2>
         <div className="pst-qr" dangerouslySetInnerHTML={{ __html: svg }} />
         <p className="pst-how">Scan with your phone camera and type your name</p>
-        <p className="pst-how ta" lang="ta">கேமராவால் ஸ்கேன் செய்து உங்கள் பெயரைத் தட்டச்சு செய்யுங்கள்</p>
-        <p className="pst-how te" lang="te">కెమెరాతో స్కాన్ చేసి మీ పేరు టైప్ చేయండి</p>
         <p className="pst-url">{url.replace(/^https?:\/\//, '')}</p>
       </div>
     </div>

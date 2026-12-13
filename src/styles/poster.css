@@ -38,7 +38,6 @@
 .pst-qr { width: 40%; padding: 3%; background: #fff; border-radius: 6%; box-shadow: 0 0 0 1.2mm #c9972f, 0 0 0 2.4mm #f4ead8, 0 0 0 2.8mm rgba(179, 32, 42, .5); }
 .pst-qr svg { display: block; width: 100%; height: auto; }
 .pst-how { font-size: clamp(12px, 2.3vw, 21px); font-weight: 600; color: #4a2a1f; }
-.pst-how.ta, .pst-how.te { font-size: clamp(10px, 1.8vw, 16px); font-weight: 500; color: #7a5a48; }
 .pst-url { font-size: clamp(9px, 1.5vw, 13px); color: #9a7a68; }
 @media print {
   @page { size: A4; margin: 0; }

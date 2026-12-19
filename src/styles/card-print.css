@@ -26,22 +26,79 @@
 .iv-qr-code { width: 64px; flex-shrink: 0; padding: 4px; background: #fff; border-radius: 8px; box-shadow: 0 0 0 1px var(--hair); }
 .iv-qr-code svg { display: block; width: 100%; height: auto; }
 .iv-qr p { margin: 0; max-width: 15em; font-size: .78rem; color: var(--muted); }
+.iv-qr-short { display: none; }
 
 @media print {
   @page { size: 5in 7in; margin: 0; }
-  body { background: #fffbf6 !important; }
-  html, body { height: auto !important; min-height: 0 !important; }
+  html, body { height: auto !important; min-height: 0 !important; background: #fffbf6 !important; }
   .cp { background: none !important; padding: 0; display: block; min-height: 0; }
   .cp-bar, .petal-rain, .mb-wrap { display: none !important; }
-  .cp-sheet { width: 5in; height: 7in; page-break-after: avoid; break-after: avoid; box-shadow: none; border-radius: 0; overflow: hidden; }
+  .cp-sheet { width: 5in; height: 7in; break-after: avoid; box-shadow: none; border-radius: 0; overflow: hidden; }
   .cp-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .cp-sheet .iv-card { height: auto; }
-  .cp-sheet .iv-paper { height: 7in; box-sizing: border-box; }
-  .cp-sheet .iv-paper { border-radius: 0; display: flex; flex-direction: column; justify-content: center; }
-  .cp-sheet .iv-paper { padding: 24mm 8mm 17mm; }
-  .cp-sheet .iv-paper > :not(.iv-art) { zoom: .56; flex-shrink: 0; }
-  .cp-sheet .iv-ganesha { width: 74px; margin-bottom: 0; }
-  .cp-sheet .iv-rule { margin: 6px auto; }
-  .cp-sheet .iv-qr { justify-content: flex-end; margin-right: 4mm; }
-  .cp-sheet .iv-qr-code { width: 104px; }
+
+  /* 5 × 7 card: real print sizes (pt), nothing below 8.5pt */
+  .cp-sheet .iv-paper {
+    height: 7in; box-sizing: border-box; border-radius: 0;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    padding: .7in .42in .62in;
+  }
+  .cp-sheet .iv-paper > :not(.iv-art) { flex-shrink: 0; margin-left: auto; margin-right: auto; }
+  .cp-sheet .iv-leaves.tl { width: 1.15in; }
+  .cp-sheet .iv-leaves.br { width: .82in; }
+  .cp-sheet .iv-pots { width: 1.15in; left: .2in; bottom: .16in; }
+
+  .cp-sheet .iv-ganesha { width: .5in; margin: 0 auto 1pt; }
+  .cp-sheet .iv-mono { font-size: 15pt; margin: 0 0 4pt; }
+  .cp-sheet .iv-hosts { display: block; font-size: 12.5pt; line-height: 1.25; margin: 0; }
+  .cp-sheet .iv-hosts > span { display: inline; }
+  .cp-sheet .iv-hosts > span:first-child::after { content: ''; display: block; }
+  .cp-sheet .iv-hosts-amp { font-size: 12.5pt; margin: 0 .25em 0 0; }
+  .cp-sheet .iv-request { font-size: 10.5pt; line-height: 1.3; margin: 4pt auto 2pt; max-width: none; }
+  .cp-sheet .iv-couple { display: block; font-size: 23pt; line-height: 1.1; margin: 2pt 0 0; white-space: nowrap; }
+  .cp-sheet .iv-couple > span { display: inline; }
+  .cp-sheet .iv-weds { font-size: 17pt; margin: 0 .2em; }
+  .cp-sheet .iv-rule { width: 2.4in; margin: 3pt auto; }
+  .cp-sheet .iv-rule.small { display: none; }
+  .cp-sheet .iv-occasion { font-size: 21pt; margin: 0 0 4pt; line-height: 1; }
+  .cp-sheet .iv-date { width: 3.9in; max-width: none; gap: 8pt; }
+  .cp-sheet .iv-date-side { font-size: 8.5pt; letter-spacing: .1em; padding: 4pt 0; }
+  .cp-sheet .iv-date-mid b { font-size: 27pt; }
+  .cp-sheet .iv-date-mid span { font-size: 8.5pt; margin-top: 1pt; }
+  .cp-sheet .iv-dinner { font-size: 11pt; margin: 3pt 0 0; }
+  .cp-sheet .iv-place { width: 4in; max-width: none; margin: 5pt auto 0; padding: 4pt 0; }
+  .cp-sheet .iv-hall { font-size: 13.5pt; line-height: 1.2; }
+  .cp-sheet .iv-floor { font-size: 8.5pt; }
+  .cp-sheet .iv-venue strong { font-size: 12pt; }
+  .cp-sheet .iv-address { font-size: 9.5pt; line-height: 1.3; }
+  .cp-sheet .iv-closing { font-size: 10.5pt; line-height: 1.3; margin-top: 6pt; max-width: 3.9in; }
+  .cp-sheet .iv-sep { margin: 4pt auto 3pt; width: 1.4in; }
+  .cp-sheet .iv-note { font-size: 9pt; line-height: 1.35; max-width: 3.9in; }
+  .cp-sheet .iv-signoff { font-size: 10pt; margin: 5pt 0 0; }
+  .cp-sheet .iv-signers { font-size: 12.5pt; margin: 0; }
+
+  /* QR in the bottom-right corner, beside the leaves */
+  .cp-sheet .iv-qr { position: absolute; z-index: 3; right: .5in; bottom: .2in; margin: 0; display: grid; justify-items: center; gap: 2pt; text-align: center; }
+  .cp-sheet .iv-qr-code { width: .64in; padding: 3pt; }
+  .cp-sheet .iv-qr-long { display: none; }
+  .cp-sheet .iv-qr-short { display: block; font-size: 8.5pt; font-weight: 500; color: #6b1424; max-width: 1in; line-height: 1.15; }
+
+  /* Tamil & Telugu script sets larger and runs longer: same layout, slightly smaller type */
+  :lang(ta) .cp-sheet .iv-hosts, :lang(te) .cp-sheet .iv-hosts, :lang(ta) .cp-sheet .iv-hosts-amp, :lang(te) .cp-sheet .iv-hosts-amp { font-size: 10.5pt; }
+  :lang(ta) .cp-sheet .iv-request, :lang(te) .cp-sheet .iv-request { font-size: 9pt; max-width: 4in; }
+  :lang(ta) .cp-sheet .iv-couple, :lang(te) .cp-sheet .iv-couple { font-size: 17pt; }
+  :lang(ta) .cp-sheet .iv-weds, :lang(te) .cp-sheet .iv-weds { font-size: 13pt; }
+  :lang(ta) .cp-sheet .iv-occasion, :lang(te) .cp-sheet .iv-occasion { font-size: 15pt; }
+  :lang(ta) .cp-sheet .iv-date-side, :lang(te) .cp-sheet .iv-date-side, :lang(ta) .cp-sheet .iv-date-mid span, :lang(te) .cp-sheet .iv-date-mid span { font-size: 8pt; letter-spacing: .02em; }
+  :lang(ta) .cp-sheet .iv-date-mid b, :lang(te) .cp-sheet .iv-date-mid b { font-size: 22pt; }
+  :lang(ta) .cp-sheet .iv-dinner, :lang(te) .cp-sheet .iv-dinner { font-size: 9.5pt; }
+  :lang(ta) .cp-sheet .iv-floor, :lang(te) .cp-sheet .iv-floor { font-size: 8pt; letter-spacing: .05em; }
+  :lang(ta) .cp-sheet .iv-closing, :lang(te) .cp-sheet .iv-closing { font-size: 9pt; margin-top: 4pt; }
+  :lang(ta) .cp-sheet .iv-note, :lang(te) .cp-sheet .iv-note { font-size: 8.5pt; max-width: 3.4in; }
+  :lang(ta) .cp-sheet .iv-signoff, :lang(te) .cp-sheet .iv-signoff { font-size: 9pt; margin-top: 3pt; }
+  :lang(ta) .cp-sheet .iv-signers, :lang(te) .cp-sheet .iv-signers { font-size: 10.5pt; }
+  :lang(ta) .cp-sheet .iv-qr-short, :lang(te) .cp-sheet .iv-qr-short { font-size: 7.5pt; max-width: .9in; }
+  :lang(ta) .cp-sheet .iv-closing, :lang(ta) .cp-sheet .iv-note { font-size: 8.5pt; max-width: 4.15in; }
+  :lang(ta) .cp-sheet .iv-request { max-width: 4.15in; }
+  :lang(te) .cp-sheet .iv-qr-short { font-size: 7pt; max-width: .85in; }
 }

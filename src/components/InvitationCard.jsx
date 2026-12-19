@@ -113,7 +113,8 @@ export default function InvitationCard({ printable = false, qrSvg = '' }) {
         {printable && qrSvg && (
           <div className="iv-qr">
             <div className="iv-qr-code" dangerouslySetInnerHTML={{ __html: qrSvg }} />
-            <p>{s.cardQr}</p>
+            <p className="iv-qr-long">{s.cardQr}</p>
+            <p className="iv-qr-short">{s.cardQrShort}</p>
           </div>
         )}
       </div>

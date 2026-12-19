@@ -9,7 +9,7 @@ export const LANGS = [
 
 const en = {
   locale: 'en-GB',
-  weddingInvitation: 'Wedding Invitation',
+  weddingInvitation: 'Reception Invitation',
   dear: 'Dear',
   youAreInvited: 'You are cordially invited',
   tapToOpen: 'Tap to open',
@@ -106,7 +106,7 @@ const en = {
 
 const ta = {
   locale: 'ta-IN',
-  weddingInvitation: 'திருமண அழைப்பிதழ்',
+  weddingInvitation: 'வரவேற்பு விழா அழைப்பிதழ்',
   dear: 'அன்புள்ள',
   youAreInvited: 'உங்களை அன்புடன் அழைக்கிறோம்',
   tapToOpen: 'திறக்க தொடவும்',
@@ -203,7 +203,7 @@ const ta = {
 
 const te = {
   locale: 'te-IN',
-  weddingInvitation: 'వివాహ ఆహ్వానం',
+  weddingInvitation: 'రిసెప్షన్ ఆహ్వానం',
   dear: 'ప్రియమైన',
   youAreInvited: 'మిమ్మల్ని సాదరంగా ఆహ్వానిస్తున్నాము',
   tapToOpen: 'తెరవడానికి తాకండి',

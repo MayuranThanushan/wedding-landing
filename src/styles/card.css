@@ -93,7 +93,7 @@
 .iv-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 18px; margin-top: 18px; }
 .iv-link { border: 0; background: none; padding: 4px 0; color: var(--k-red); font-size: .9rem; font-weight: 500; text-decoration: none; border-bottom: 1px solid rgba(179, 32, 42, .35); }
 .iv-closing { margin: 0 auto; max-width: 26em; font-family: var(--display); font-style: italic; font-size: 1.15rem; color: var(--k-muted); }
-.iv-gifts { margin: 8px auto 0; max-width: 28em; font-family: var(--display); font-weight: 600; font-size: 1.5rem; line-height: 1.4; color: var(--k-red); }
+.iv-gifts { margin: 8px auto 0; max-width: 28em; font-family: var(--display); font-weight: 600; font-size: 1.15rem; line-height: 1.4; color: var(--k-red); }
 .iv-sep { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 16px auto 12px; width: min(100%, 220px); }
 .iv-sep span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--k-line)); }
 .iv-sep span:last-child { transform: scaleX(-1); }

@@ -449,9 +449,9 @@ function reminderHtml_(r, days) {
     '" style="color:#c2477c">Invitation</a></p>' +
     '<p style="color:#8b6878">With love,<br>' +
     EVENT.hosts +
+    "</p>" +
     '<p style="color:#8b6878;font-style:italic">' +
     NO_GIFTS +
-    "</p>" +
     "</p></div>"
   );
 }

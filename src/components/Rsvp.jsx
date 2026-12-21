@@ -155,6 +155,7 @@ export default function Rsvp() {
       title={<>{s.title[0]} <em>{s.title[1]}</em></>}
       lead={s.lead(longDate(`${rsvpBy}T12:00:00+05:30`, t.locale, 'Asia/Colombo'))}>
       <Reveal className="rv-card">{body}</Reveal>
+      <p className="rv-gifts"><span aria-hidden="true">🙏</span> {t.invite.gifts}</p>
     </Section>
   );
 }

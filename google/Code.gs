@@ -1,5 +1,5 @@
 /**
- * Rohit Reddy & Gayathiri — wedding reception backend (Google Apps Script).
+ * Rohit Reddy & Gayathiri — reception backend (Google Apps Script).
  *
  * One Google Sheet is the whole "admin": RSVPs arrive as rows, you add table numbers
  * in the Table column, reminder emails go out automatically, and guest photos are
@@ -14,7 +14,7 @@
 
 // ------------------------------------------------------------------ settings
 var EVENT = {
-  title: "Wedding Reception of Rohit Reddy & Gayathiri",
+  title: "Reception of Rohit Reddy & Gayathiri",
   dateIso: "2027-02-20T18:15:00+05:30", // 6.15 PM onwards, Sri Lanka time
   timeText: "6.15 PM onwards",
   place: "The Liberty Ballroom, 2nd Floor, Ramada by Wyndham",
@@ -24,7 +24,9 @@ var EVENT = {
   siteUrl: "https://rohit-gayathiri.vercel.app",
   hosts: "Mr. Alagaratnam Mayuran & Mrs. Jayanthi Mayuran",
 };
-var REMIND_DAYS_BEFORE = [7, 1]; // emails go out 7 days and 1 day before
+var REMIND_DAYS_BEFORE = [7, 1]; // a "one week" reminder (from 7 days before) and a "tomorrow" reminder (from 1 day before)
+var NO_GIFTS =
+  "Your blessings are the greatest gift to us; we kindly request no boxed gifts.";
 var SHEET = "RSVPs";
 var HEADERS = [
   "Timestamp",
@@ -286,30 +288,99 @@ function findTable_(q) {
 }
 
 // ------------------------------------------------------------------ reminders (daily trigger)
+/**
+ * Runs every morning (trigger made by `setup`). Instead of firing only on the exact day, each
+ * reminder has a window, so a missed run, a late RSVP or Gmail's daily limit never means no email:
+ *   "one week" reminder: 2–7 days before · "tomorrow/today" reminder: 0–1 day before.
+ * Each guest gets each reminder once (the date it went is written in the Reminder 7d / 1d column).
+ */
 function sendReminders() {
-  var event = new Date(EVENT.dateIso);
-  var today = new Date();
-  var days = Math.round((startOfDay_(event) - startOfDay_(today)) / 86400000);
-  var idx = REMIND_DAYS_BEFORE.indexOf(days);
-  if (idx < 0) return;
-  var flagCol = idx === 0 ? COL["Reminder 7d"] : COL["Reminder 1d"];
+  var days = daysUntilEvent_();
+  var col;
+  if (days >= 2 && days <= REMIND_DAYS_BEFORE[0]) col = COL["Reminder 7d"];
+  else if (days >= 0 && days <= REMIND_DAYS_BEFORE[1]) col = COL["Reminder 1d"];
+  else return;
   var sh = sheet_();
   var data = sh.getDataRange().getValues();
+  var sent = 0;
   for (var i = 1; i < data.length; i++) {
     var r = data[i];
     var email = String(r[COL.Email - 1] || "").trim();
-    if (r[COL.Coming - 1] !== "Yes" || !email || r[flagCol - 1]) continue;
+    if (
+      r[COL.Coming - 1] !== "Yes" ||
+      !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ||
+      r[col - 1]
+    )
+      continue;
+    if (MailApp.getRemainingDailyQuota() < 1) break; // Gmail's daily limit: the rest go tomorrow
     try {
       MailApp.sendEmail({
         to: email,
         subject: reminderSubject_(days),
         htmlBody: reminderHtml_(r, days),
+        name: "Mr. & Mrs. Mayuran",
       });
-      sh.getRange(i + 1, flagCol).setValue(new Date());
+      sh.getRange(i + 1, col).setValue(new Date());
+      sent++;
     } catch (e) {
-      /* daily quota reached: the rest go tomorrow if still applicable */
+      Logger.log("Reminder to " + email + " failed: " + e);
     }
   }
+  Logger.log("Reminders sent: " + sent + " (" + days + " day(s) before)");
+}
+
+/** Whole days from today to the reception, counted on Sri Lanka dates (independent of the project time zone). */
+function daysUntilEvent_() {
+  var key = function (d) {
+    return Utilities.formatDate(d, "Asia/Colombo", "yyyy-MM-dd");
+  };
+  var toUtc = function (k) {
+    var p = k.split("-");
+    return Date.UTC(+p[0], +p[1] - 1, +p[2]);
+  };
+  return Math.round(
+    (toUtc(key(new Date(EVENT.dateIso))) - toUtc(key(new Date()))) / 86400000,
+  );
+}
+
+/**
+ * Run by hand to check the reminders are ready: logs the daily trigger, Gmail's remaining quota,
+ * and who would get each reminder. Sends nothing. (View → Execution log.)
+ */
+function checkReminders() {
+  var triggers = ScriptApp.getProjectTriggers().filter(function (t) {
+    return t.getHandlerFunction() === "sendReminders";
+  });
+  Logger.log(
+    triggers.length
+      ? "✓ Daily reminder trigger is on (about 9 AM)."
+      : "✗ No reminder trigger: run setup once.",
+  );
+  Logger.log("Days until the reception: " + daysUntilEvent_());
+  Logger.log(
+    "Emails Gmail will still send today: " + MailApp.getRemainingDailyQuota(),
+  );
+  var data = sheet_().getDataRange().getValues();
+  var week = 0,
+    last = 0,
+    noEmail = 0;
+  for (var i = 1; i < data.length; i++) {
+    var r = data[i];
+    if (r[COL.Coming - 1] !== "Yes") continue;
+    if (!String(r[COL.Email - 1] || "").trim()) {
+      noEmail++;
+      continue;
+    }
+    if (!r[COL["Reminder 7d"] - 1]) week++;
+    if (!r[COL["Reminder 1d"] - 1]) last++;
+  }
+  Logger.log(
+    "Coming with an email, still to get the one-week reminder: " +
+      week +
+      " · the day-before reminder: " +
+      last,
+  );
+  Logger.log("Coming without an email (remind them on WhatsApp): " + noEmail);
 }
 
 /** Run by hand to send yourself a sample reminder. */
@@ -327,7 +398,15 @@ function testReminder() {
 }
 
 function reminderSubject_(days) {
-  return (days === 1 ? "Tomorrow: " : "One week to go: ") + EVENT.title;
+  return (
+    (days === 0
+      ? "Today: "
+      : days === 1
+        ? "Tomorrow: "
+        : days === 7
+          ? "One week to go: "
+          : days + " days to go: ") + EVENT.title
+  );
 }
 function reminderHtml_(r, days) {
   var table = r[COL.Table - 1]
@@ -338,7 +417,13 @@ function reminderHtml_(r, days) {
   return (
     '<div style="font-family:Georgia,serif;color:#4a2233;max-width:520px;margin:auto;padding:24px;background:#fffbf6;border:1px solid #e9d2a0;border-radius:16px;text-align:center">' +
     '<p style="letter-spacing:3px;color:#a87a1f;font-size:12px">' +
-    (days === 1 ? "SEE YOU TOMORROW" : "ONE WEEK TO GO") +
+    (days === 0
+      ? "SEE YOU THIS EVENING"
+      : days === 1
+        ? "SEE YOU TOMORROW"
+        : days === 7
+          ? "ONE WEEK TO GO"
+          : days + " DAYS TO GO") +
     "</p>" +
     '<h1 style="font-weight:normal;color:#5a1d3a;margin:6px 0">Rohit Reddy &amp; Gayathiri</h1>' +
     "<p>Dear " +
@@ -348,7 +433,7 @@ function reminderHtml_(r, days) {
     (r[COL.People - 1] > 1
       ? " and your family (" + r[COL.People - 1] + ")"
       : "") +
-    " at our wedding reception.</p>" +
+    " at the reception.</p>" +
     '<p style="font-size:18px"><b>Saturday, 20 February 2027 · ' +
     EVENT.timeText +
     "</b><br>" +
@@ -364,6 +449,9 @@ function reminderHtml_(r, days) {
     '" style="color:#c2477c">Invitation</a></p>' +
     '<p style="color:#8b6878">With love,<br>' +
     EVENT.hosts +
+    '<p style="color:#8b6878;font-style:italic">' +
+    NO_GIFTS +
+    "</p>" +
     "</p></div>"
   );
 }
@@ -398,11 +486,6 @@ function clamp_(n, lo, hi) {
   n = parseInt(n, 10);
   if (isNaN(n)) n = lo;
   return Math.max(lo, Math.min(hi, n));
-}
-function startOfDay_(d) {
-  var x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x;
 }
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(

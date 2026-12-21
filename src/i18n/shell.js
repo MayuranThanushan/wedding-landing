@@ -7,7 +7,7 @@ export const SHELL = {
       travel: 'Travel & Stay', rsvp: 'RSVP', wishes: 'Wishes', photos: 'Album', songs: 'Songs', faq: 'FAQ',
     },
     menu: 'Menu', close: 'Close',
-    heroKicker: 'The wedding reception of',
+    heroKicker: 'The reception of',
     shivam: 'Om Shivamayam',
     cardQr: 'Scan to view the invitation online and kindly let us know if you can join us.',
     cardQrShort: 'Scan to RSVP',
@@ -20,7 +20,7 @@ export const SHELL = {
     seeInvite: 'View invitation',
     rsvpLead: 'Kindly let us know whether you will be able to join us.',
     weddingNote: 'Our wedding takes place on 14 February 2027 in Ballari, Karnataka, India, with close family.',
-    reception: 'Wedding Reception',
+    reception: 'Reception',
     countdownTo: 'Until the reception',
     marquee: ['Haldi', 'Mehendi', 'Sangeet & Dance', 'Muhurtham', 'Reception', 'Colombo Reception'],
     live: {
@@ -71,7 +71,7 @@ export const SHELL = {
     seeInvite: 'அழைப்பிதழைக் காண',
     rsvpLead: 'நீங்கள் கலந்து கொள்ள இயலுமா என்பதைத் தயவுசெய்து தெரியப்படுத்துங்கள்.',
     weddingNote: 'எங்கள் திருமணம் 14 பிப்ரவரி 2027 அன்று பல்லாரியில் நெருங்கிய குடும்பத்தினருடன் நடைபெறுகிறது.',
-    reception: 'திருமண வரவேற்பு',
+    reception: 'வரவேற்பு',
     countdownTo: 'வரவேற்பு வரை',
     marquee: ['மஞ்சள் நீராட்டு', 'மெஹந்தி', 'சங்கீத் & நடனம்', 'முகூர்த்தம்', 'வரவேற்பு', 'கொழும்பு வரவேற்பு'],
     live: {
@@ -122,7 +122,7 @@ export const SHELL = {
     seeInvite: 'ఆహ్వాన పత్రిక చూడండి',
     rsvpLead: 'మీరు రాగలరో లేదో దయచేసి మాకు తెలియజేయండి.',
     weddingNote: 'మా వివాహం 14 ఫిబ్రవరి 2027న బళ్లారిలో దగ్గరి కుటుంబ సభ్యులతో జరుగుతుంది.',
-    reception: 'వివాహ రిసెప్షన్',
+    reception: 'రిసెప్షన్',
     countdownTo: 'రిసెప్షన్ వరకు',
     marquee: ['పసుపు', 'మెహందీ', 'సంగీత్ & నృత్యం', 'ముహూర్తం', 'రిసెప్షన్', 'కొలంబో రిసెప్షన్'],
     live: {

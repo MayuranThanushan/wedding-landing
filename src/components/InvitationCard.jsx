@@ -109,6 +109,7 @@ export default function InvitationCard({ printable = false, qrSvg = '' }) {
         <p className="iv-note">{i.note}</p>
         <p className="iv-signoff">{i.signoff}</p>
         <p className="iv-signers">{i.signers}</p>
+        <p className="iv-gifts">{i.gifts}</p>
 
         {printable && qrSvg && (
           <div className="iv-qr">

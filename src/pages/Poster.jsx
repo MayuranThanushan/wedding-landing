@@ -29,7 +29,7 @@ export default function Poster() {
         </div>
         <Kolam className="pst-kolam" />
         <span className="pst-mono" aria-hidden="true">R<i>&amp;</i>G</span>
-        <p className="pst-kicker">Welcome to the wedding reception of</p>
+        <p className="pst-kicker">Welcome to the reception of</p>
         <h1 className="pst-names">Rohit Reddy <i>&amp;</i> Gayathiri</h1>
         <p className="pst-date">Saturday, 20th February 2027 · The Liberty Ballroom, 2nd Floor · Ramada by Wyndham, Colombo</p>
         <h2 className="pst-title">Find your table</h2>

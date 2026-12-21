@@ -108,7 +108,7 @@ export const events = [
 export const mainEventId = 'reception-colombo';
 
 // Shown on the RSVP form; set to null to hide.
-export const rsvpBy = '2027-01-15';
+export const rsvpBy = '2027-01-20'; // shown as a polite "kindly reply by"; replies are still accepted after it
 
 // Shown in the contact section and on the RSVP. Fill in the real numbers before sending invites.
 export const contacts = [

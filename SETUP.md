@@ -7,13 +7,13 @@ The website needs **no server and no database**. One Google account does everyth
 | Guest list, seats per family, who was sent the invite, who replied | A **Google Sheet** (**Guests** tab): open it any time, or download it as Excel |
 | RSVP replies (people, veg / non-veg)              | Written onto the family's row in **Guests**                   |
 | Tables and free seats                             | The **Tables** tab                                            |
-| Reminder emails to guests (1 week and 1 day before) | Sent automatically by the Sheet, from your Gmail            |
+| One reminder email to guests (Thu 18 Feb)         | Sent automatically by the Sheet, from **mayuranthanushan@gmail.com** |
 | One summary email to you each evening             | Sent automatically by the Sheet                               |
 | Guests' photos                                    | A **Google Drive folder**                                     |
 
 You do **not** need a Gmail app password. The Sheet sends emails as your Google account.
 
-Allow about 20 minutes. Use the Google account that should own the guest list and photos (for example `rohitgayathiri1803@gmail.com`).
+Allow about 20 minutes. Use **mayuranthanushan@gmail.com**: the Sheet and its script must belong to this account, because Gmail sends the reminders as whichever account runs the script. If it runs as any other account, the script refuses to send and `checkReminders` says so. The address is `SENDER_EMAIL` at the top of Code.gs.
 
 ---
 
@@ -117,7 +117,7 @@ Then go to **Deployments → ⋯ → Redeploy**.
 5. RSVP once more with a number that's not on the list. The site shows "We couldn't find this number" with your call buttons, and the number appears in the **Unmatched** tab.
 6. In **Treasured moments**, add one photo. It appears in the Drive folder within a few seconds, and a **See everyone's photos** button appears that opens the folder.
 7. In the Sheet, pick table `1` in that row's **Table** column. Open `…/tables` on the site, type the test name, and you should see Table 1.
-8. In Apps Script, run **testReminder** once to see what the reminder email looks like. Then run **checkReminders**. It sends nothing. Under **Execution log** it shows whether the daily trigger is on, how many days are left, your remaining Gmail quota, and how many guests are waiting for each reminder.
+8. In Apps Script, run **testReminder**. It sends one sample reminder (Thanushan & Family, 3 guests, table 5) to mayuranthanushan@gmail.com. **testReminderOnePerson** shows the wording for a single guest. Then run **checkReminders**. It sends nothing. Under **Execution log** it shows which account sends, whether the daily trigger is on, how many days are left, your remaining Gmail quota, and how many guests will get the reminder.
 9. Delete the test row and the Unmatched row.
 
 ## 6. Send the invitations (WhatsApp, from the Sheet)
@@ -159,7 +159,12 @@ Replies show up in the Sheet as they come in. **File → Download → Microsoft 
    - Searching needs **5 or more letters** to match part of a name. **3–4 letters** only find an exact whole word (`Rao`), so a short guess like `kum` lists nobody.
    - Phone numbers work from 6 digits, in any form (`077 123`, `0771234567`, `+94 77…`).
 3. **Caterer:** **Summary** shows total guests and the vegetarian and non-vegetarian counts.
-4. **Reminder emails:** sent automatically at about 9 AM (Colombo time) to guests who gave an email. The first goes out in the last week (7–2 days before) and the second on the day before or the day itself. Each guest gets each email at most once, even if a day is missed or someone RSVPs late. Gmail allows about 100 emails a day. For guests without email, filter **Status = Coming** and send a WhatsApp reminder.
+4. **Reminder email:** one email per guest, from mayuranthanushan@gmail.com (shown as "Mr. & Mrs. Mayuran").
+   - **When:** about 9 AM (Colombo time) on **Thursday 18 February**. Families who reply after that get it on Friday 19 February. Nothing goes out earlier, or on the day itself.
+   - **Who:** families marked **Coming = Yes** with a valid email. The date it went is written in **Reminder sent**, so nobody gets it twice.
+   - **Greeting:** one guest is greeted by name ("Dear Thanushan", using the name they typed). Several guests are greeted as a family ("Dear Thanushan & Family", "Dear Kumar Family").
+   - **What it contains:** the date, time (followed by dinner), venue, their headcount and food choices, their table (or "scan the QR code at the entrance"), Directions and Invitation buttons, your phone numbers in case plans change, and the no-boxed-gifts note.
+   - **Limits:** Gmail allows about 100 emails a day; any extra go the next morning. For guests without email, filter **Status = Coming** and send a WhatsApp reminder.
 
 ---
 

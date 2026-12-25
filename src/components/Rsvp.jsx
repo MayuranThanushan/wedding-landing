@@ -6,6 +6,7 @@ import { contacts, eventById, mainEventId, rsvpBy } from '../config/wedding.js';
 import { lookupGuest, submitRsvp } from '../lib/api.js';
 import { longDate } from '../lib/format.js';
 import { downloadIcs } from '../lib/calendar.js';
+import { COUNTRIES, byId, parsePhone, validPhone, fullPhone, validEmail, emailSuggestion } from '../lib/phone.js';
 import Reveal from './Reveal.jsx';
 import Section from './ui/Section.jsx';
 import { petalShower } from './shell/PetalRain.jsx';
@@ -55,7 +56,9 @@ export default function Rsvp() {
   const savedFits = saved && saved.family && (!linkPhone || samePhone(linkPhone, saved.phone));
 
   const [done, setDone] = useState(savedFits ? saved : null);
-  const [phone, setPhone] = useState(linkPhone || saved?.phone || '');
+  const start = useRef(parsePhone(linkPhone || saved?.phone || '')).current;
+  const [cc, setCc] = useState(start.id); // country of the phone number
+  const [phone, setPhone] = useState(start.national); // the number without the country code
   const [name, setName] = useState(saved?.name || '');
   const [guest, setGuest] = useState(null); // lookup result
   const [notFound, setNotFound] = useState(false);
@@ -71,13 +74,26 @@ export default function Rsvp() {
   const max = guest?.max ?? 0;
   const vegCount = food === 'veg' ? people : food === 'nonveg' ? 0 : Math.min(veg, people - 1);
 
-  const findFamily = async (num = phone, who = name) => {
+  const phoneError = (id, nat) => (validPhone(id, nat) ? '' : id === 'XX' ? s.errPhoneIntl : s.errPhone(byId[id].name));
+
+  /** Typing or pasting "+91 98…" / "0094…" switches the country picker by itself. */
+  const typePhone = (v) => {
+    setNotFound(false); setError('');
+    if (/^\s*(\+|00)/.test(v)) {
+      const p = parsePhone(v);
+      setCc(p.id);
+      setPhone(p.id === 'XX' ? v.replace(/[^\d+\s-]/g, '') : p.national);
+    } else setPhone(v.replace(cc === 'XX' ? /[^\d+\s-]/g : /[^\d\s-]/g, ''));
+  };
+
+  const findFamily = async (id = cc, nat = phone, who = name) => {
     setError(''); setNotFound(false);
     if (!/\p{L}{3}/u.test(who)) return setError(s.errName);
-    if (digits(num).length < 8) return setError(s.errPhone);
+    const bad = phoneError(id, nat);
+    if (bad) return setError(bad);
     setBusy(true);
     try {
-      const g = await lookupGuest(num.trim(), who.trim(), lang);
+      const g = await lookupGuest(fullPhone(id, nat), who.trim(), lang);
       if (!g.found) { setNotFound(true); setGuest(null); return; }
       setGuest(g);
       const r = g.reply;
@@ -99,7 +115,8 @@ export default function Rsvp() {
     e.preventDefault();
     setError(''); setErrorCall(false);
     if (coming === null || (coming && (!people || !food || (food === 'mixed' && !vegCount)))) return setError(s.errStep);
-    const reply = { name: name.trim(), phone: phone.trim(), email: email.trim(), coming, people: coming ? people : 0, veg: coming ? vegCount : 0, lang };
+    if (email.trim() && !validEmail(email)) return setError(s.errEmail);
+    const reply = { name: name.trim(), phone: fullPhone(cc, phone), email: email.trim(), coming, people: coming ? people : 0, veg: coming ? vegCount : 0, lang };
     setBusy(true);
     try {
       const res = await submitRsvp(reply);
@@ -123,6 +140,7 @@ export default function Rsvp() {
   };
 
   const reset = () => { setGuest(null); setNotFound(false); setError(''); setPhone(''); setName(''); };
+  const suggestion = email && emailSuggestion(email);
 
   let body;
   if (done) {
@@ -138,7 +156,7 @@ export default function Rsvp() {
             <p className="rv-hint">{s.tableHint}</p>
           </>
         )}
-        <button type="button" className="rv-link" onClick={() => { setDone(null); setPhone(done.phone); setName(done.name || ''); findFamily(done.phone, done.name || ''); }}>{s.change}</button>
+        <button type="button" className="rv-link" onClick={() => { const p = parsePhone(done.phone); setDone(null); setCc(p.id); setPhone(p.national); setName(done.name || ''); findFamily(p.id, p.national, done.name || ''); }}>{s.change}</button>
       </div>
     );
   } else if (!guest) {
@@ -146,10 +164,19 @@ export default function Rsvp() {
       <form className="rv" onSubmit={(e) => { e.preventDefault(); findFamily(); }} noValidate>
         <fieldset className="rv-step">
           <legend>{s.whoQ}</legend>
-          <input className="rv-input" value={name} onChange={(e) => { setName(e.target.value); setNotFound(false); }}
+          <input className="rv-input" value={name} onChange={(e) => { setName(e.target.value); setNotFound(false); setError(''); }}
             placeholder={s.name} aria-label={s.name} autoComplete="name" autoFocus={!!linkPhone} />
-          <input className="rv-input" value={phone} onChange={(e) => { setPhone(e.target.value.replace(/[^\d+\s-]/g, '')); setNotFound(false); }}
-            placeholder={s.phone} aria-label={s.phone} inputMode="tel" autoComplete="tel" />
+          <div className="rv-phone">
+            <label className="rv-input rv-cc">
+              <span aria-hidden="true">{byId[cc].flag} {byId[cc].cc ? `+${byId[cc].cc}` : '+…'}</span>
+              <select value={cc} aria-label={s.countryLabel}
+                onChange={(e) => { setCc(e.target.value); setNotFound(false); setError(''); if (e.target.value === 'XX' && phone && !phone.startsWith('+')) setPhone(''); }}>
+                {COUNTRIES.map((c) => <option key={c.id} value={c.id}>{c.flag} {c.cc ? `+${c.cc}` : ''} {c.name}</option>)}
+              </select>
+            </label>
+            <input className="rv-input" value={phone} onChange={(e) => typePhone(e.target.value)}
+              placeholder={byId[cc].eg} aria-label={s.phone} inputMode="tel" autoComplete="tel-national" />
+          </div>
           <p className="rv-note">{s.phoneHint}</p>
         </fieldset>
         {notFound && (
@@ -226,7 +253,8 @@ export default function Rsvp() {
         {coming && people > 0 && (
           <fieldset className="rv-step">
             <legend>{s.emailQ}</legend>
-            <input className="rv-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={s.email} aria-label={s.email} autoComplete="email" />
+            <input className="rv-input" type="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} placeholder={s.email} aria-label={s.email} autoComplete="email" inputMode="email" />
+            {suggestion && <button type="button" className="rv-link" onClick={() => setEmail(suggestion)}>{s.emailSuggest(suggestion)}</button>}
           </fieldset>
         )}
 

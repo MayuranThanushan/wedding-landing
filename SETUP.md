@@ -134,6 +134,8 @@ The general link `https://rohit-gayathiri.vercel.app` (and the card's QR) still 
 
 - **Seats:** they can choose up to their seats. A "Need more seats? Please call us" note is shown under the choice.
 - **From 30 January 2027:** families who already replied can reduce or cancel, but not add people (they're asked to call you). Families who haven't replied can still reply for their full seats, because their seats were held for them. The date is `LOCK_INCREASES_FROM` at the top of Code.gs.
+- **Phone number is checked:** guests pick their country code (Sri Lanka is the default; pasting `+91 …` switches it by itself), and the number must fit that country's format. Junk like `1111111111` or `1234567890` is refused. The Sheet checks it again.
+- **Email is optional but checked:** it must look like `name@gmail.com`, and typos like `gmial.com` get a "Did you mean…?" fix. If a bad email still reaches the Sheet, the reply is saved without it.
 - **Name and phone must both fit:** the number has to be in the family's **Phone** cell, and the name they type has to match the **Family** cell.
 - **If either doesn't fit:** the guest sees "please contact us" with the parents' call and WhatsApp buttons. They aren't told whose number it is.
 - **What you see:** the attempt appears in **Unmatched** and in the evening email, with the name they typed, why it didn't match, and the reply they tried to send. Call them, then fix that family's **Phone** or **Family** cell.

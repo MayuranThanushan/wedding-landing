@@ -114,12 +114,6 @@ function setup() {
   var rows = Math.max(sh.getMaxRows() - 1, 1);
   sh.getRange(2, COL.Phone, rows, 1).setNumberFormat("@"); // keep the leading 0 of phone numbers
   sh.getRange(2, COL.Sent, Math.min(rows, 999), 1).insertCheckboxes();
-  sh.getRange(2, COL.Table, rows, 1).setDataValidation(
-    SpreadsheetApp.newDataValidation()
-      .requireValueInRange(ss.getRange("Tables!A2:A"), true)
-      .setAllowInvalid(true) // a very big family can be written as "3 + 4" by hand
-      .build(),
-  );
   sh.getRange(2, COL.Coming, rows, 1).setDataValidation(
     SpreadsheetApp.newDataValidation()
       .requireValueInList(["Yes", "No"], true)
@@ -166,6 +160,13 @@ function setup() {
     tb.getRange(2, 1, seed.length, 2).setValues(seed); // edit to your real tables
     tb.setFrozenRows(1);
   }
+  // Table dropdown in Guests (needs the Tables tab to exist first)
+  sh.getRange(2, COL.Table, rows, 1).setDataValidation(
+    SpreadsheetApp.newDataValidation()
+      .requireValueInRange(tb.getRange("A2:A"), true)
+      .setAllowInvalid(true) // a very big family can be written as "3 + 4" by hand
+      .build(),
+  );
   var f = [];
   for (var r = 2; r <= TABLE_ROWS + 1; r++) {
     // Used = confirmed people of families coming + reserved seats of families who haven't replied yet
@@ -406,9 +407,9 @@ function matchGuest_(sh, phone, name, lang, tried) {
 
 /** Step 1 of the RSVP: find the family by phone number + name. */
 function lookup_(b) {
-  var phone = clean_(b.phone, 30);
+  var phone = normPhone_(b.phone);
   var name = clean_(b.name, 80);
-  if (digits_(phone).length < 8) return { ok: false, error: "phone" };
+  if (!phone) return { ok: false, error: "phone" };
   if (!nameWords_(name).length) return { ok: false, error: "name" };
   var g = matchGuest_(sheet_(), phone, name, clean_(b.lang, 5), "(only looked up)");
   if (!g) return { ok: true, found: false }; // same answer either way: never reveal whose number it is
@@ -440,14 +441,15 @@ function lookup_(b) {
  * guest's phone during the switch-over still works, or lands in Unmatched with the full reply.
  */
 function saveRsvp_(b) {
-  var phone = clean_(b.phone, 30);
+  var phone = normPhone_(b.phone);
   var name = clean_(b.name, 80);
-  if (digits_(phone).length < 8) return { ok: false, error: "phone" };
+  if (!phone) return { ok: false, error: "phone" };
+  var email = validEmail_(b.email) ? clean_(b.email, 120) : ""; // a mistyped email is dropped, never the reply
   var coming = b.coming === true || b.coming === "yes";
   var people = coming ? clamp_(b.people, 1, 30) : 0;
   var veg = coming ? clamp_(b.veg, 0, people) : 0;
   var tried = coming ? "Coming: " + people + " (" + veg + " veg, " + (people - veg) + " non-veg)" : "Not coming";
-  if (b.email) tried += " · " + clean_(b.email, 120);
+  if (email) tried += " · " + email;
   var sh = sheet_();
   var g = matchGuest_(sh, phone, name, clean_(b.lang, 5), tried);
   if (!g) return { ok: false, error: "not_found" };
@@ -462,14 +464,14 @@ function saveRsvp_(b) {
       people,
       veg,
       people - veg,
-      clean_(b.email, 120),
+      email,
       clean_(b.lang, 5),
       phone,
       first,
       now,
     ],
   ]);
-  return { ok: true, family: String(g.r[COL.Family - 1]) };
+  return { ok: true, family: String(g.r[COL.Family - 1]), emailDropped: !!b.email && !email };
 }
 
 /** One row per phone + name; repeats just count up and keep the latest reply they tried. */
@@ -972,6 +974,48 @@ function reminderHtml_(r, days) {
     '<p style="color:#8b6878">With love,<br>' + EVENT.hosts + "</p>" +
     '<p style="color:#8b6878;font-style:italic">' + NO_GIFTS + "</p></div>"
   );
+}
+
+
+// ------------------------------------------------------------------ phone & email checks (same rules as src/lib/phone.js)
+/** National-number rules per country code (no leading 0). Other codes: 8–15 digits in total. */
+var PHONE_RULES = {
+  "94": /^[1-9]\d{8}$/, "91": /^[2-9]\d{9}$/, "44": /^[1-9]\d{8,9}$/, "61": /^[2-478]\d{8}$/,
+  "1": /^[2-9]\d{2}[2-9]\d{6}$/, "971": /^(5\d{8}|[2-9]\d{7})$/, "974": /^[3-7]\d{7}$/,
+  "966": /^(5\d{8}|1\d{7})$/, "965": /^[569]\d{7}$/, "968": /^[279]\d{7}$/, "65": /^[3689]\d{7}$/,
+  "60": /^(1\d{8,9}|[3-9]\d{7,8})$/, "64": /^[2-9]\d{7,9}$/, "49": /^[1-9]\d{6,11}$/,
+  "33": /^[1-9]\d{8}$/, "41": /^[1-9]\d{8}$/, "31": /^[1-9]\d{8}$/,
+};
+function junkNumber_(d) {
+  if (/^(\d)\1+$/.test(d)) return true;
+  return d.length >= 7 && ("01234567890123456789".indexOf(d) >= 0 || "98765432109876543210".indexOf(d) >= 0);
+}
+/**
+ * "+94 771234567" / "0771234567" / "0094…" → "+94 771234567"; "" when it isn't a real-looking number.
+ * Local forms: a leading 0 means Sri Lanka; 10 digits starting 6–9 without a code means India.
+ */
+function normPhone_(p) {
+  var s = String(p || "").trim();
+  var d = digits_(s);
+  var intl = s.charAt(0) === "+" || d.indexOf("00") === 0;
+  if (d.indexOf("00") === 0) d = d.slice(2);
+  if (!intl) {
+    if (d.length === 10 && d.charAt(0) === "0") d = "94" + d.slice(1);
+    else if (d.length === 9) d = "94" + d;
+    else if (d.length === 10 && /^[6-9]/.test(d)) d = "91" + d;
+    else return "";
+  }
+  var codes = Object.keys(PHONE_RULES).sort(function (a, b) { return b.length - a.length; });
+  for (var i = 0; i < codes.length; i++) {
+    if (d.indexOf(codes[i]) === 0) {
+      var n = d.slice(codes[i].length).replace(/^0/, "");
+      return PHONE_RULES[codes[i]].test(n) && !junkNumber_(n) ? "+" + codes[i] + " " + n : "";
+    }
+  }
+  return d.length >= 8 && d.length <= 15 && !junkNumber_(d.slice(-9)) ? "+" + d : "";
+}
+function validEmail_(e) {
+  return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[a-z]{2,}$/i.test(String(e || "").trim());
 }
 
 // ------------------------------------------------------------------ helpers

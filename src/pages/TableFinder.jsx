@@ -9,18 +9,18 @@ import '../styles/tables.css';
 const S = {
   en: {
     welcome: 'Welcome to our reception', title: 'Find your table', hint: 'Type your family name or phone number',
-    placeholder: 'e.g. Kumar or 077 123 4567', search: 'Find', table: 'Table', none: 'We couldn’t find that name. Please try another spelling, or ask our welcome team at the entrance.',
-    notAssigned: 'Your table is being arranged. Please see our welcome team.', short: 'Type at least 3 letters or digits.', enjoy: 'Enjoy the evening!',
+    placeholder: 'e.g. Kumaran or 077 123 4567', search: 'Find', table: 'Table', none: 'We couldn’t find that name. Please try another spelling, or ask our welcome team at the entrance.',
+    notAssigned: 'Your table is being arranged. Please see our welcome team.', short: 'Please type your full family name (at least 3 letters), or your phone number.', enjoy: 'Enjoy the evening!',
   },
   ta: {
     welcome: 'எங்கள் வரவேற்பு விழாவிற்கு வருக', title: 'உங்கள் மேசையைக் கண்டறியுங்கள்', hint: 'உங்கள் குடும்பப் பெயர் அல்லது தொலைபேசி எண்ணைத் தட்டச்சு செய்யவும்',
     placeholder: 'எ.கா. Kumar அல்லது 077 123 4567', search: 'தேடு', table: 'மேசை', none: 'அந்தப் பெயர் கிடைக்கவில்லை. வேறு எழுத்துக்கூட்டலை முயற்சிக்கவும் அல்லது நுழைவாயிலில் உள்ள வரவேற்புக் குழுவிடம் கேளுங்கள்.',
-    notAssigned: 'உங்கள் மேசை ஏற்பாடு செய்யப்படுகிறது. வரவேற்புக் குழுவைச் சந்திக்கவும்.', short: 'குறைந்தது 3 எழுத்துகள் அல்லது இலக்கங்களைத் தட்டச்சு செய்யவும்.', enjoy: 'மாலையை மகிழ்ச்சியாகக் கொண்டாடுங்கள்!',
+    notAssigned: 'உங்கள் மேசை ஏற்பாடு செய்யப்படுகிறது. வரவேற்புக் குழுவைச் சந்திக்கவும்.', short: 'உங்கள் முழுக் குடும்பப் பெயரை (குறைந்தது 3 எழுத்துகள்) அல்லது தொலைபேசி எண்ணைத் தட்டச்சு செய்யவும்.', enjoy: 'மாலையை மகிழ்ச்சியாகக் கொண்டாடுங்கள்!',
   },
   te: {
     welcome: 'మా రిసెప్షన్‌కు స్వాగతం', title: 'మీ టేబుల్‌ను కనుగొనండి', hint: 'మీ కుటుంబ పేరు లేదా ఫోన్ నంబర్ టైప్ చేయండి',
     placeholder: 'ఉదా. Kumar లేదా 077 123 4567', search: 'వెతకండి', table: 'టేబుల్', none: 'ఆ పేరు కనుగొనలేకపోయాము. వేరే స్పెల్లింగ్ ప్రయత్నించండి లేదా ప్రవేశ ద్వారం వద్ద మా స్వాగత బృందాన్ని అడగండి.',
-    notAssigned: 'మీ టేబుల్ ఏర్పాటు చేయబడుతోంది. దయచేసి మా స్వాగత బృందాన్ని కలవండి.', short: 'కనీసం 3 అక్షరాలు లేదా అంకెలు టైప్ చేయండి.', enjoy: 'సాయంత్రాన్ని ఆనందించండి!',
+    notAssigned: 'మీ టేబుల్ ఏర్పాటు చేయబడుతోంది. దయచేసి మా స్వాగత బృందాన్ని కలవండి.', short: 'దయచేసి మీ పూర్తి కుటుంబ పేరు (కనీసం 3 అక్షరాలు) లేదా ఫోన్ నంబర్ టైప్ చేయండి.', enjoy: 'సాయంత్రాన్ని ఆనందించండి!',
   },
 };
 

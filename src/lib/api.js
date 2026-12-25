@@ -14,22 +14,47 @@ async function post(body) {
   // text/plain keeps this a "simple" request, so Apps Script needs no CORS preflight.
   const res = await fetch(URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.ok) throw new Error(data.error || 'generic');
+  if (!res.ok || !data.ok) throw Object.assign(new Error(data.error || 'generic'), { info: data });
   return data;
 }
 
+// Demo guest list (no backend): any number works as "Demo Family" with 4 seats, except numbers ending in 0000.
+const demoGuest = (phone) => {
+  const key = digits(phone).slice(-9);
+  if (key.length < 8 || key.endsWith('0000')) return null;
+  const d = demo();
+  const prev = d.rsvps.find((r) => digits(r.phone).slice(-9) === key);
+  return {
+    found: true, family: 'Demo Family', seats: 4, max: 4, locked: false,
+    reply: prev ? { coming: prev.coming, people: prev.people, veg: prev.veg, email: prev.email || '' } : null,
+  };
+};
+
 /**
- * Saves (or updates, matched by phone number) one family's reply.
- * { name, phone, email?, coming: boolean, people, veg, lang }
+ * Step 1: finds the invited family by phone number + name (the Guests list in the Sheet). Demo mode skips the name check.
+ * → { found: false } or { found: true, family, seats, max, locked, reply: { coming, people, veg, email } | null }
+ * `max` is how many people they may reply with right now (lower than `seats` once increases are locked).
+ */
+export async function lookupGuest(phone, name, lang) {
+  if (DEMO) return delay(demoGuest(phone) || { found: false });
+  return post({ action: 'lookup', phone, name, lang });
+}
+
+/**
+ * Step 2: saves the family's reply onto their row. { name, phone, email?, coming: boolean, people, veg, lang }
+ * Rejects with error.message 'not_found' | 'too_many' | 'locked' (error.info.max = allowed people).
  */
 export async function submitRsvp(p) {
   if (DEMO) {
+    const g = demoGuest(p.phone);
+    if (!g) throw Object.assign(new Error('not_found'), { info: {} });
+    if (p.coming && p.people > g.max) throw Object.assign(new Error('too_many'), { info: { max: g.max } });
     const d = demo();
     const i = d.rsvps.findIndex((r) => digits(r.phone).slice(-9) === digits(p.phone).slice(-9));
-    const row = { ...p, at: new Date().toISOString(), table: i >= 0 ? d.rsvps[i].table : '' };
+    const row = { ...p, name: g.family, at: new Date().toISOString(), table: i >= 0 ? d.rsvps[i].table : '' };
     if (i >= 0) d.rsvps[i] = row; else d.rsvps.push(row);
     saveDemo(d);
-    return delay({ ok: true, updated: i >= 0 });
+    return delay({ ok: true, family: g.family });
   }
   return post({ action: 'rsvp', ...p });
 }
@@ -66,7 +91,9 @@ export async function findTable(q) {
       { name: 'Silva Family', phone: '0763334444', people: 2, table: '3', coming: true },
       { name: 'Nadarajah Family', phone: '0778889999', people: 5, table: '7', coming: true },
     ];
-    const hits = sample.filter((r) => r.name.toLowerCase().includes(low) || (qd.length >= 6 && digits(r.phone).endsWith(qd.slice(-9))));
+    const len = String(q).replace(/[^\p{L}\p{N}]/gu, '').length;
+    const nameHit = (n) => (len >= 5 ? n.toLowerCase().includes(low) : n.toLowerCase().split(/[^\p{L}\p{N}]+/u).includes(low));
+    const hits = sample.filter((r) => nameHit(r.name) || (qd.length >= 6 && digits(r.phone).endsWith(qd.slice(-9))));
     return delay(hits.slice(0, 6).map((r) => ({ name: r.name, people: r.people, table: r.table || '' })));
   }
   const res = await fetch(`${URL}?action=table&q=${encodeURIComponent(q)}`);

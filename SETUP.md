@@ -4,16 +4,44 @@ The website needs **no server and no database**. One Google account does everyth
 
 | What                                              | Where it lives                                                |
 | ------------------------------------------------- | ------------------------------------------------------------- |
-| RSVP replies (name, phone, people, veg / non-veg) | A **Google Sheet**: open it any time, or download it as Excel |
-| Reminder emails (1 week and 1 day before)         | Sent automatically by the Sheet, from your Gmail              |
+| Guest list, seats per family, who was sent the invite, who replied | A **Google Sheet** (**Guests** tab): open it any time, or download it as Excel |
+| RSVP replies (people, veg / non-veg)              | Written onto the family's row in **Guests**                   |
+| Tables and free seats                             | The **Tables** tab                                            |
+| Reminder emails to guests (1 week and 1 day before) | Sent automatically by the Sheet, from your Gmail            |
+| One summary email to you each evening             | Sent automatically by the Sheet                               |
 | Guests' photos                                    | A **Google Drive folder**                                     |
-| Table numbers for the venue QR                    | The **Table** column in the Sheet                             |
 
 You do **not** need a Gmail app password. The Sheet sends emails as your Google account.
 
 Allow about 20 minutes. Use the Google account that should own the guest list and photos (for example `rohitgayathiri1803@gmail.com`).
 
 ---
+
+## Already live? Switch over without touching your replies
+
+Do these in order. Until step 5 the live site keeps working exactly as it does now. The script you paste in the editor isn't used by the site until you deploy a new version.
+
+1. **Back up:** in the Sheet, **File → Make a copy**.
+2. **Paste the new script:** **Extensions → Apps Script**, replace all the code with the new [google/Code.gs](google/Code.gs), and click **💾 Save**. Don't deploy yet.
+3. **Run `setup`.** It adds the **Guests**, **Tables** and **Unmatched** tabs.
+   - It never touches the **RSVPs** tab.
+   - Your old **Summary** tab is kept, renamed **Old summary**.
+   - If a tab with one of the new names already exists with other content, setup stops and changes nothing.
+4. **Run `importOldRsvps`** (also in the **Reception** menu as **Copy replies from the old RSVPs tab**).
+   - It copies every family from RSVPs into Guests, with their reply, table and email.
+   - **Seats** is set to the number of people they replied with, **Sent** is ticked, and **Notes** says "check seats".
+   - The RSVPs tab is only read. You can run the import as often as you like: there are no duplicates, and a newer reply is never overwritten by an older one.
+   - Then check **Seats** and the **Family** names, and add the families who haven't replied yet.
+5. **Switch:**
+   - Run **importOldRsvps** once more, to catch replies that came in meanwhile.
+   - Then **Deploy → Manage deployments → ✏ Edit → Version: New version → Deploy**. The web address stays the same.
+   - **Right after that,** deploy the new website to Vercel. Always this order: script first, then website. The new website can't talk to the old script.
+6. Run **checkReminders** and look at the Execution log.
+
+**During the switch:**
+- A guest with the old page still open can still reply. If their number and name are on the list, the reply is saved on their family's row.
+- If not, the reply goes to **Unmatched**, with the people, food and email they tried to send. Nothing is lost.
+- You can delete the RSVPs tab later, once you've checked Guests.
 
 ## 1. Create the Sheet and paste the script
 
@@ -29,9 +57,29 @@ Allow about 20 minutes. Use the Google account that should own the guest list an
 2. Google asks for permission. Click **Review permissions**, choose your account, then **Advanced → Go to (unsafe) → Allow**.
    - "Unsafe" only means Google hasn't reviewed this small script. It is yours and only touches this Sheet, your Drive folder and your Gmail.
 3. When it finishes:
-   - **Sheet:** has an **RSVPs** tab and a **Summary** tab with totals.
+   - **Sheet:** has **Guests**, **Tables**, **Unmatched** and **Summary** tabs, and a **Reception** menu (reload the Sheet once to see it).
    - **Drive:** has a folder **Rohit & Gayathiri – Reception photos**. Its link is in **Summary → Photos folder**.
-   - **Email:** you'll get an email for every new RSVP, at the Google account you ran setup with.
+   - **Email:** each evening around 8 PM you'll get one summary email listing new replies, changes and unknown numbers. It goes to the Google account you ran setup with, and only on days with something new.
+
+## 2b. Fill in the guest list and tables
+
+Only families on the **Guests** list can RSVP. The website finds them by phone number and lets them reply for **at most their seats**.
+
+**Guests tab:** one row per family. You fill only these columns:
+
+| Column     | What to type                                                                                                                                       |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Family** | How the family should be greeted, e.g. `Kumar Family` or `Mr. & Mrs. Silva`. When replying, guests type their name, and **one word of it must match a word here** (titles and "family" don't count; a one-letter typo is forgiven). Add first names, or a spelling in Tamil or Telugu, in brackets if helpful: `Kumar Family (Ravi, Priya, ரவி)`. |
+| **Phone**  | The number you'll send the invite to. Add other family members' numbers with commas (`077 123 4567, 071 765 4321`) so any of them can reply. Write numbers outside Sri Lanka with the country code (`+91 98765 43210`). |
+| **Seats**  | How many people the family is invited as. Left empty means 2.                                                                                       |
+| **Table**  | Optional now, or later. Pick from the dropdown.                                                                                                    |
+| **Notes**  | Anything for yourself.                                                                                                                             |
+
+The other columns fill themselves: **Send invite** (a WhatsApp link), **Status**, and everything from **Coming** onwards (the reply). If a family answers by phone call, type `Yes` / `No`, **People**, **Veg** and **Non-veg** yourself.
+
+**Tables tab:** setup adds tables 1–20 with 10 seats each. Change them to your real tables. You can use names like `Head table` too. **Used** counts confirmed people, plus the full seats of families who haven't replied yet (their seats are held). **Free** turns red if a table goes over.
+
+If you pick a table in **Guests** that hasn't enough free seats for that family, the Sheet puts the old value back and tells you how many seats are free. For a family bigger than one table, type something like `3 + 4` by hand. The Sheet doesn't check that.
 
 ## 3. Publish the script as a web app
 
@@ -63,24 +111,32 @@ Then go to **Deployments → ⋯ → Redeploy**.
 ## 5. Test it (5 minutes)
 
 1. Open the site on your phone and tap the envelope. Music and petals start.
-2. RSVP as a test family: **Yes → 3 people → Some of each → 2 vegetarian**, with your name and phone.
-3. Check the Sheet: a new row appears in **RSVPs**, and you get a "New RSVP" email.
-4. In **Treasured moments**, add one photo. It appears in the Drive folder within a few seconds, and a **See everyone's photos** button appears that opens the folder.
-5. In the Sheet, type `1` in that row's **Table** column. Open `…/tables` on the site, type the test name, and you should see Table 1.
-6. In Apps Script, run **testReminder** once to see what the reminder email looks like. Then run **checkReminders**. It sends nothing. Under **Execution log** it shows whether the daily trigger is on, how many days are left, your remaining Gmail quota, and how many guests are waiting for each reminder.
-7. Delete the test row.
+2. In **Guests**, add a test row: `Test Family`, your own phone number, Seats `3`.
+3. On the site, RSVP with your number. It should greet **Test Family** and offer 1–3 people. Choose **Yes → 3 people → Some of each → 2 vegetarian**.
+4. Check the row: **Status** turns green **Coming** and the reply columns are filled. Use **Reception → Email me today's summary now** to see the summary email.
+5. RSVP once more with a number that's not on the list. The site shows "We couldn't find this number" with your call buttons, and the number appears in the **Unmatched** tab.
+6. In **Treasured moments**, add one photo. It appears in the Drive folder within a few seconds, and a **See everyone's photos** button appears that opens the folder.
+7. In the Sheet, pick table `1` in that row's **Table** column. Open `…/tables` on the site, type the test name, and you should see Table 1.
+8. In Apps Script, run **testReminder** once to see what the reminder email looks like. Then run **checkReminders**. It sends nothing. Under **Execution log** it shows whether the daily trigger is on, how many days are left, your remaining Gmail quota, and how many guests are waiting for each reminder.
+9. Delete the test row and the Unmatched row.
 
-## 6. Send the invitation
+## 6. Send the invitations (WhatsApp, from the Sheet)
 
-Everyone gets the **same link**: `https://rohit-gayathiri.vercel.app`
+1. In **Guests**, click a family's **WhatsApp ↗** link. WhatsApp opens with a personal message ready: their name, their number of seats, the reply-by date, and a link that already has their phone number in it, so they don't have to type it.
+2. Press send, then tick that row's **Sent** box. **Status** goes from red **Not sent** to amber **Sent – no reply**, then green **Coming** or grey **Not coming** when they answer.
+3. Filter or sort by **Status** to see who still needs the invite and who to follow up. **Summary** shows the counts.
 
-A WhatsApp message you can copy:
+If you change a family's name, phone or seats, the link updates by itself. **Reception → Refresh WhatsApp invite links** rebuilds them all.
 
-> 🌸 With the blessings of our elders, we warmly invite you to the reception of our daughter **Gayathiri** and **Rohit Reddy**
-> 📅 Saturday, 20 February 2027 · 6.15 PM onwards
-> 📍 The Liberty Ballroom, 2nd Floor, Ramada by Wyndham, Colombo 03
-> Please open the invitation and tap _RSVP_ to let us know: https://rohit-gayathiri.vercel.app
-> — Mr. & Mrs. Mayuran
+The general link `https://rohit-gayathiri.vercel.app` (and the card's QR) still works: guests type their phone number, and only numbers on the list can reply.
+
+**Rules guests see:**
+
+- **Seats:** they can choose up to their seats. A "Need more seats? Please call us" note is shown under the choice.
+- **From 30 January 2027:** families who already replied can reduce or cancel, but not add people (they're asked to call you). Families who haven't replied can still reply for their full seats, because their seats were held for them. The date is `LOCK_INCREASES_FROM` at the top of Code.gs.
+- **Name and phone must both fit:** the number has to be in the family's **Phone** cell, and the name they type has to match the **Family** cell.
+- **If either doesn't fit:** the guest sees "please contact us" with the parents' call and WhatsApp buttons. They aren't told whose number it is.
+- **What you see:** the attempt appears in **Unmatched** and in the evening email, with the name they typed, why it didn't match, and the reply they tried to send. Call them, then fix that family's **Phone** or **Family** cell.
 
 Replies show up in the Sheet as they come in. **File → Download → Microsoft Excel** gives you an Excel copy at any time.
 
@@ -96,10 +152,12 @@ Replies show up in the Sheet as they come in. **File → Download → Microsoft 
 
 ## 8. Before the reception
 
-1. **About a week before:** fill the **Table** column for every family marked **Coming = Yes**. **Summary** shows how many guests still have no table.
-2. **Print the poster:** open `https://rohit-gayathiri.vercel.app/poster` and click **Print**. Place it at the entrance. Guests scan it, type their name, and see their own table number (never other families' names).
+1. **Tables:** fill the **Table** column (you can start any time, even before families reply). **Summary** shows guests without a table, and **Tables** shows free seats. If a family's reply makes a table go over, it turns red and is listed in the evening email.
+2. **Print the poster:** open `https://rohit-gayathiri.vercel.app/poster` and click **Print**. Place it at the entrance. Guests scan it, type their family name or phone number, and see their own table number (never other families' names).
+   - Searching needs **5 or more letters** to match part of a name. **3–4 letters** only find an exact whole word (`Rao`), so a short guess like `kum` lists nobody.
+   - Phone numbers work from 6 digits, in any form (`077 123`, `0771234567`, `+94 77…`).
 3. **Caterer:** **Summary** shows total guests and the vegetarian and non-vegetarian counts.
-4. **Reminder emails:** sent automatically at about 9 AM (Colombo time) to guests who gave an email. The first goes out in the last week (7–2 days before) and the second on the day before or the day itself. Each guest gets each email at most once, even if a day is missed or someone RSVPs late. Gmail allows about 100 emails a day. For guests without email, filter the Sheet by **Coming = Yes** and send a WhatsApp reminder.
+4. **Reminder emails:** sent automatically at about 9 AM (Colombo time) to guests who gave an email. The first goes out in the last week (7–2 days before) and the second on the day before or the day itself. Each guest gets each email at most once, even if a day is missed or someone RSVPs late. Gmail allows about 100 emails a day. For guests without email, filter **Status = Coming** and send a WhatsApp reminder.
 
 ---
 
@@ -108,7 +166,16 @@ Replies show up in the Sheet as they come in. **File → Download → Microsoft 
 | Problem                       | Fix                                                                                                                            |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | RSVP says "didn't go through" | Check `VITE_APPS_SCRIPT_URL` in Vercel, check that the deployment has **Who has access: Anyone**, then redeploy the site.      |
-| No row appears in the Sheet   | Run **setup** again, then redeploy the web app as a **New version** (step 3 note).                                             |
+| Reply isn't saved in the Sheet | Run **setup** again, then redeploy the web app as a **New version** (step 3 note).                                             |
+| "We couldn't find your name with this number" for an invited family | Look in **Unmatched** → **Why**. "Number not on the guest list": add the number to the family's **Phone** cell, after a comma. "Name doesn't match": add the name they typed to the **Family** cell, in brackets. |
+| A family needs more seats     | Change their **Seats**. They can then reply again with the higher number (even after 30 January).                            |
 | Photos don't arrive           | Check that **Summary → Photos folder** has a link. Very large videos aren't supported; photos only.                            |
 | Reminders didn't send         | In Apps Script, open **Triggers** (⏰ icon) and check there's a daily `sendReminders` trigger. Running **setup** recreates it. Run **checkReminders** and read the Execution log. |
-| The same family replied twice | Replies are matched by phone number, so a second reply from the same phone updates their row.                                  |
+| The same family replied twice | All numbers in a family's **Phone** cell lead to the same row, so a second reply updates it.                                   |
+| Upgrading from the old **RSVPs** tab | It's no longer used. Copy those families into **Guests** (with Seats), then delete the old tab.                       |
+
+### Known limitations
+
+- **Someone answering for another family:** to do this, they need both the family's phone number and a name that matches. A relative or close friend could still do it. The site can't tell who is really holding the phone, so watch the evening email for unexpected changes.
+- **Table finder:** anyone at the venue who knows a family's surname (5+ letters, or the exact short name) or phone number can see that family's table. Other families at the table are never shown.
+- **Names in another script:** a guest who types their name in Tamil or Telugu matches only if that spelling is also in the **Family** cell.

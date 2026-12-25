@@ -225,7 +225,7 @@ export default function Rsvp() {
                 <button type="button" onClick={() => setPeople((p) => Math.min(max, p + 1))} aria-label="+">+</button>
               </div>
             )}
-            <p className="rv-note">{lockedLess ? s.lockedNote : s.moreSeats}</p>
+            <p className="rv-note">{lockedLess ? s.lockedNote : null}</p>
           </fieldset>
         )}
 

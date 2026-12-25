@@ -578,17 +578,21 @@ function waNumber_(cell) {
   if (d.charAt(0) === "0") return "94" + d.slice(1);
   return d;
 }
+/**
+ * The WhatsApp invitation (your wording). The link carries the family's number (?p=…) so the RSVP form
+ * opens with it already filled in; set INVITE_LINK_WITH_PHONE to false for the plain site address.
+ */
+var INVITE_LINK_WITH_PHONE = true;
 function inviteMessage_(family, seats, phoneCell) {
   var local = digits_(String(phoneCell || "").split(/[,;\/|]|\bor\b/i)[0]);
-  var link = EVENT.siteUrl + "/?p=" + local + "#rsvp";
+  var link = INVITE_LINK_WITH_PHONE && local ? EVENT.siteUrl + "/?p=" + local : EVENT.siteUrl;
   return (
-    "Dear " + family + ",\n\n" +
-    "With the blessings of our elders, we warmly invite you to the reception of our beloved daughter Gayathiri and Rohit Reddy.\n\n" +
-    "🗓 " + EVENT.dateText + " · " + EVENT.timeText + "\n" +
-    "📍 The Liberty Ballroom, Ramada by Wyndham, Colombo 03\n\n" +
-    "We have reserved " + seats + (seats === 1 ? " seat" : " seats") + " for your family. " +
-    "Kindly reply by " + EVENT.replyBy + " using this phone number:\n" + link + "\n\n" +
-    "With love,\nMr. & Mrs. Mayuran"
+    "Dear " + family + "\n\n" +
+    "With immense joy and pleasure, we, Mr. & Mrs. Mayuran, cordially invite you to join us in celebrating the reception of our beloved daughter, Gayathiri and Rohit Reddy. ❤️\n\n" +
+    "Your gracious presence and blessings would make the celebration even more memorable.\n\n" +
+    "Kindly open your invitation and RSVP through the link below:\n\n" +
+    "💌 " + link + "\n\n" +
+    "With warm regards and love."
   );
 }
 function inviteLink_(r) {

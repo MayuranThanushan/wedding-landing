@@ -597,10 +597,10 @@ function inviteMessage_(family, seats, phoneCell) {
   var link = INVITE_LINK_WITH_PHONE && local ? EVENT.siteUrl + "/?p=" + local : EVENT.siteUrl;
   return (
     "Dear " + greeting_(family, seats, "") + "\n\n" +
-    "With immense joy and pleasure, we, Mr. & Mrs. Mayuran, cordially invite you" + (many ? " and your family" : "") + " to join us in celebrating the reception of our beloved daughter, Gayathiri and Rohit Reddy. ❤️\n\n" +
+    "With immense joy and pleasure, we, Mr. & Mrs. Mayuran, cordially invite you" + (many ? " and your family" : "") + " to join us in celebrating the reception of our beloved daughter, Gayathiri and Rohit Reddy.\n\n" +
     "Your gracious presence and blessings would make the celebration even more memorable.\n\n" +
     "Kindly open your invitation and RSVP through the link below:\n\n" +
-    "💌 " + link + "\n\n" +
+    link + "\n\n" +
     "With warm regards and love."
   );
 }

@@ -122,7 +122,7 @@ Then go to **Deployments → ⋯ → Redeploy**.
 
 ## 6. Send the invitations (WhatsApp, from the Sheet)
 
-1. In **Guests**, click a family's **WhatsApp ↗** link. WhatsApp opens with a personal message ready: their name, their number of seats, the reply-by date, and a link that already has their phone number in it, so they don't have to type it.
+1. In **Guests**, click a family's **WhatsApp ↗** link. WhatsApp opens with your invitation message, starting "Dear *Family*". Its link already has their phone number in it, so they don't have to type it. They see their seats when they open the RSVP. To send the plain site link instead, set `INVITE_LINK_WITH_PHONE = false` at the top of the invite section in Code.gs.
 2. Press send, then tick that row's **Sent** box. **Status** goes from red **Not sent** to amber **Sent – no reply**, then green **Coming** or grey **Not coming** when they answer.
 3. Filter or sort by **Status** to see who still needs the invite and who to follow up. **Summary** shows the counts.
 

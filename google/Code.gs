@@ -34,11 +34,18 @@ var EVENT = {
     "https://www.google.com/maps/dir/?api=1&destination=Ramada%20by%20Wyndham%20Colombo",
   siteUrl: "https://rohit-gayathiri.vercel.app",
   hosts: "Mr. Alagaratnam Mayuran & Mrs. Jayanthi Mayuran",
+  contacts: [
+    ["Mr. Alagaratnam Mayuran", "+94 77 758 3206"],
+    ["Mrs. Jayanthi Mayuran", "+94 77 365 2081"],
+  ],
   replyBy: "20th January 2027",
 };
 var LOCK_INCREASES_FROM = "2027-01-30"; // from this Sri Lanka date, families who already replied can't add people (they can still reduce or cancel)
 var DEFAULT_SEATS = 2; // used when a family's Seats cell is left empty
-var REMIND_DAYS_BEFORE = [7, 1]; // a "one week" reminder (from 7 days before) and a "tomorrow" reminder (from 1 day before)
+var REMIND_FROM_DAYS = 2; // ONE reminder email: 2 days before (Thu 18 Feb, ~9 AM) …
+var REMIND_UNTIL_DAYS = 1; // … and families who reply later get it 1 day before (Fri 19 Feb). Nothing after that.
+var SENDER_EMAIL = "mayuranthanushan@gmail.com"; // the Google account this script must run as; emails go out from it
+var SENDER_NAME = "Mr. & Mrs. Mayuran";
 var DIGEST_HOUR = 20; // your daily summary email, ~8 PM
 var NO_GIFTS =
   "Your blessings are the greatest gift to us; we kindly request no boxed gifts.";
@@ -62,8 +69,8 @@ var HEADERS = [
   "Replied from",
   "First reply",
   "Updated",
-  "Reminder 7d",
-  "Reminder 1d",
+  "Reminder sent", // date the reminder email went
+  "Replied as", // the name the guest typed (used to greet one-person replies)
 ];
 var COL = {};
 HEADERS.forEach(function (h, i) {
@@ -471,6 +478,7 @@ function saveRsvp_(b) {
       now,
     ],
   ]);
+  sh.getRange(g.row, COL["Replied as"]).setValue(name);
   return { ok: true, family: String(g.r[COL.Family - 1]), emailDropped: !!b.email && !email };
 }
 
@@ -541,8 +549,7 @@ function importOldRsvps() {
         reply[7] = g.r[COL["First reply"] - 1] || ts;
         sh.getRange(g.row, COL.Coming, 1, REPLY_COLS).setValues([reply]);
         if (!String(g.r[COL.Table - 1]).trim() && at(o, "Table") !== "") sh.getRange(g.row, COL.Table).setValue(at(o, "Table"));
-        if (!g.r[COL["Reminder 7d"] - 1] && at(o, "Reminder 7d")) sh.getRange(g.row, COL["Reminder 7d"]).setValue(at(o, "Reminder 7d"));
-        if (!g.r[COL["Reminder 1d"] - 1] && at(o, "Reminder 1d")) sh.getRange(g.row, COL["Reminder 1d"]).setValue(at(o, "Reminder 1d"));
+        if (!g.r[COL["Replied as"] - 1] && name) sh.getRange(g.row, COL["Replied as"]).setValue(name);
         updated++;
       } else {
         var row = firstEmptyRow_(sh);
@@ -550,7 +557,7 @@ function importOldRsvps() {
         sh.getRange(row, COL.Family, 1, 4).setValues([[name || phone, phone, coming === "Yes" ? Math.max(people, 1) : "", true]]);
         sh.getRange(row, COL.Table, 1, 2).setValues([[at(o, "Table"), "Imported from RSVPs – check seats" + (at(o, "Note") ? " · " + at(o, "Note") : "")]]);
         sh.getRange(row, COL.Coming, 1, REPLY_COLS).setValues([reply]);
-        sh.getRange(row, COL["Reminder 7d"], 1, 2).setValues([[at(o, "Reminder 7d"), at(o, "Reminder 1d")]]);
+        sh.getRange(row, COL["Replied as"]).setValue(name); // (the old tab's reminder flags are never set before February)
         added++;
       }
     }
@@ -584,11 +591,12 @@ function waNumber_(cell) {
  */
 var INVITE_LINK_WITH_PHONE = true;
 function inviteMessage_(family, seats, phoneCell) {
+  var many = seats > 1;
   var local = digits_(String(phoneCell || "").split(/[,;\/|]|\bor\b/i)[0]);
   var link = INVITE_LINK_WITH_PHONE && local ? EVENT.siteUrl + "/?p=" + local : EVENT.siteUrl;
   return (
-    "Dear " + family + "\n\n" +
-    "With immense joy and pleasure, we, Mr. & Mrs. Mayuran, cordially invite you to join us in celebrating the reception of our beloved daughter, Gayathiri and Rohit Reddy. ❤️\n\n" +
+    "Dear " + greeting_(family, seats, "") + "\n\n" +
+    "With immense joy and pleasure, we, Mr. & Mrs. Mayuran, cordially invite you" + (many ? " and your family" : "") + " to join us in celebrating the reception of our beloved daughter, Gayathiri and Rohit Reddy. ❤️\n\n" +
     "Your gracious presence and blessings would make the celebration even more memorable.\n\n" +
     "Kindly open your invitation and RSVP through the link below:\n\n" +
     "💌 " + link + "\n\n" +
@@ -835,42 +843,76 @@ function sendDigest_(always) {
   }
 }
 
-// ------------------------------------------------------------------ reminders (daily trigger)
+// ------------------------------------------------------------------ names: one person or a family
+/** "Kumar Family (Ravi, Priya)" → "Kumar Family" (the bracket part is only for matching names). */
+function displayFamily_(cell) {
+  return String(cell || "").replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+}
+function titleCase_(s) {
+  return s === s.toLowerCase() ? s.replace(/(^|[\s.'-])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }) : s;
+}
 /**
- * Runs every morning (trigger made by `setup`). Instead of firing only on the exact day, each
- * reminder has a window, so a missed run, a late RSVP or Gmail's daily limit never means no email:
- *   "one week" reminder: 2–7 days before · "tomorrow/today" reminder: 0–1 day before.
- * Each guest gets each reminder once (the date it went is written in the Reminder 7d / 1d column).
+ * Who to greet. One person → their own name ("Thanushan"; the name they typed if it fits the family).
+ * Several → the family ("Kumar Family", "Mr. & Mrs. Silva", or "Thanushan & Family").
+ */
+function greeting_(cell, count, typed) {
+  var fam = displayFamily_(cell);
+  if (count <= 1) {
+    var t = String(typed || "").replace(/^'/, "").trim();
+    if (t && nameMatches_(t, cell)) return titleCase_(t);
+    return fam.replace(/\s+family$/i, "").trim() || fam;
+  }
+  if (/\bfamily\b/i.test(fam) || /&|\band\b/i.test(fam)) return fam;
+  return fam + " & Family";
+}
+
+// ------------------------------------------------------------------ reminder email (daily trigger)
+/**
+ * Runs every morning (~9 AM, trigger made by `setup`) but sends only ONE reminder per guest:
+ * 2 days before the reception (Thursday 18 February), or 1 day before (Friday 19 February) for anyone
+ * who replied after that. Only families marked Coming = Yes with a valid email. The date it went is
+ * written in "Reminder sent", so nobody gets it twice. Sent from SENDER_EMAIL only.
  */
 function sendReminders() {
   var days = daysUntilEvent_();
-  var col;
-  if (days >= 2 && days <= REMIND_DAYS_BEFORE[0]) col = COL["Reminder 7d"];
-  else if (days >= 0 && days <= REMIND_DAYS_BEFORE[1]) col = COL["Reminder 1d"];
-  else return;
+  if (days > REMIND_FROM_DAYS || days < REMIND_UNTIL_DAYS) return;
+  if (!senderOk_()) return;
   var sh = sheet_();
   var data = sh.getDataRange().getValues();
   var sent = 0;
   for (var i = 1; i < data.length; i++) {
     var r = data[i];
     var email = String(r[COL.Email - 1] || "").trim();
-    if (r[COL.Coming - 1] !== "Yes" || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || r[col - 1])
-      continue;
+    if (r[COL.Coming - 1] !== "Yes" || !validEmail_(email) || r[COL["Reminder sent"] - 1]) continue;
     if (MailApp.getRemainingDailyQuota() < 1) break; // Gmail's daily limit: the rest go tomorrow
     try {
-      MailApp.sendEmail({
-        to: email,
-        subject: reminderSubject_(days),
-        htmlBody: reminderHtml_(r, days),
-        name: "Mr. & Mrs. Mayuran",
-      });
-      sh.getRange(i + 1, col).setValue(new Date());
+      sendReminderMail_(email, r, days);
+      sh.getRange(i + 1, COL["Reminder sent"]).setValue(new Date());
       sent++;
     } catch (e) {
       Logger.log("Reminder to " + email + " failed: " + e);
     }
   }
   Logger.log("Reminders sent: " + sent + " (" + days + " day(s) before)");
+}
+
+/** The script must run as SENDER_EMAIL (Gmail always sends as the account running the script). */
+function senderOk_() {
+  var me = "";
+  try {
+    me = String(Session.getEffectiveUser().getEmail() || "").toLowerCase();
+  } catch (e) { /* not available: let it send */ }
+  if (me && me !== SENDER_EMAIL.toLowerCase()) {
+    Logger.log("✗ This script is running as " + me + ", not " + SENDER_EMAIL + ". Open the Sheet as " + SENDER_EMAIL +
+      ", paste the script there and run setup, so the emails come from that address. Nothing was sent.");
+    return false;
+  }
+  return true;
+}
+
+function sendReminderMail_(to, r, days) {
+  var m = reminder_(r, days);
+  MailApp.sendEmail({ to: to, subject: m.subject, body: m.text, htmlBody: m.html, name: SENDER_NAME, replyTo: SENDER_EMAIL });
 }
 
 /** Whole days from today to the reception, counted on Sri Lanka dates (independent of the project time zone). */
@@ -886,100 +928,144 @@ function daysUntilEvent_() {
 }
 
 /**
- * Run by hand to check the reminders are ready: logs the daily triggers, Gmail's remaining quota,
- * and who would get each reminder. Sends nothing. (View → Execution log.)
+ * Run by hand to check the reminder is ready: who the script runs as, the daily triggers, Gmail's
+ * remaining quota, and how many guests will get it. Sends nothing. (Execution log.)
  */
 function checkReminders() {
+  var me = "";
+  try { me = Session.getEffectiveUser().getEmail(); } catch (e) { /* ignore */ }
+  Logger.log(
+    me.toLowerCase() === SENDER_EMAIL.toLowerCase()
+      ? "✓ Emails will be sent from " + SENDER_EMAIL + " (as " + SENDER_NAME + ")."
+      : "✗ This script runs as " + (me || "an unknown account") + ", not " + SENDER_EMAIL + ": reminders will NOT be sent.",
+  );
   var handlers = ScriptApp.getProjectTriggers().map(function (t) {
     return t.getHandlerFunction();
   });
-  Logger.log(
-    handlers.indexOf("sendReminders") >= 0
-      ? "✓ Daily reminder trigger is on (about 9 AM)."
-      : "✗ No reminder trigger: run setup once.",
-  );
-  Logger.log(
-    handlers.indexOf("sendDigest") >= 0
-      ? "✓ Daily summary email to you is on (about " + DIGEST_HOUR + ":00)."
-      : "✗ No summary trigger: run setup once.",
-  );
-  Logger.log("Days until the reception: " + daysUntilEvent_());
+  Logger.log(handlers.indexOf("sendReminders") >= 0 ? "✓ Daily reminder check is on (about 9 AM)." : "✗ No reminder trigger: run setup once.");
+  Logger.log(handlers.indexOf("sendDigest") >= 0 ? "✓ Daily summary email to you is on (about " + DIGEST_HOUR + ":00)." : "✗ No summary trigger: run setup once.");
+  Logger.log("Days until the reception: " + daysUntilEvent_() + ". The reminder goes " + REMIND_FROM_DAYS + " days before (Thu 18 Feb); late replies get it " + REMIND_UNTIL_DAYS + " day before (Fri 19 Feb).");
   Logger.log("Emails Gmail will still send today: " + MailApp.getRemainingDailyQuota());
   var data = sheet_().getDataRange().getValues();
-  var week = 0,
-    last = 0,
-    noEmail = 0;
+  var due = 0, done = 0, noEmail = 0;
   for (var i = 1; i < data.length; i++) {
     var r = data[i];
     if (r[COL.Coming - 1] !== "Yes") continue;
-    if (!String(r[COL.Email - 1] || "").trim()) {
-      noEmail++;
-      continue;
-    }
-    if (!r[COL["Reminder 7d"] - 1]) week++;
-    if (!r[COL["Reminder 1d"] - 1]) last++;
+    if (!validEmail_(r[COL.Email - 1])) noEmail++;
+    else if (r[COL["Reminder sent"] - 1]) done++;
+    else due++;
   }
-  Logger.log(
-    "Coming with an email, still to get the one-week reminder: " + week + " · the day-before reminder: " + last,
-  );
+  Logger.log("Coming with an email: " + due + " will get the reminder, " + done + " already got it.");
   Logger.log("Coming without an email (remind them on WhatsApp): " + noEmail);
 }
 
-/** Run by hand to send yourself a sample reminder. */
+/** Run by hand: sends ONE sample reminder (a family of 3 at table 5) to SENDER_EMAIL. */
 function testReminder() {
-  var to = Session.getEffectiveUser().getEmail();
+  if (!senderOk_()) return;
   var fake = [];
-  fake[COL.Family - 1] = "Test Family";
+  fake[COL.Family - 1] = "Thanushan";
   fake[COL.People - 1] = 3;
+  fake[COL.Veg - 1] = 2;
+  fake[COL["Non-veg"] - 1] = 1;
   fake[COL.Table - 1] = "5";
-  MailApp.sendEmail({
-    to: to,
-    subject: reminderSubject_(1),
-    htmlBody: reminderHtml_(fake, 1),
-  });
+  sendReminderMail_(SENDER_EMAIL, fake, 2);
+  Logger.log("Sample reminder sent to " + SENDER_EMAIL + ".");
+}
+/** Same, for one person (to see the individual wording). */
+function testReminderOnePerson() {
+  if (!senderOk_()) return;
+  var fake = [];
+  fake[COL.Family - 1] = "Thanushan";
+  fake[COL.People - 1] = 1;
+  fake[COL.Veg - 1] = 0;
+  fake[COL["Non-veg"] - 1] = 1;
+  sendReminderMail_(SENDER_EMAIL, fake, 1);
+  Logger.log("Sample reminder (one person) sent to " + SENDER_EMAIL + ".");
 }
 
-function reminderSubject_(days) {
-  return (
-    (days === 0
-      ? "Today: "
-      : days === 1
-        ? "Tomorrow: "
-        : days === 7
-          ? "One week to go: "
-          : days + " days to go: ") + EVENT.title
-  );
-}
-function reminderHtml_(r, days) {
-  var table = r[COL.Table - 1]
-    ? '<p style="font-size:18px">Your table: <b>' + esc_(r[COL.Table - 1]) + "</b></p>"
-    : "";
-  return (
-    '<div style="font-family:Georgia,serif;color:#4a2233;max-width:520px;margin:auto;padding:24px;background:#fffbf6;border:1px solid #e9d2a0;border-radius:16px;text-align:center">' +
-    '<p style="letter-spacing:3px;color:#a87a1f;font-size:12px">' +
-    (days === 0
-      ? "SEE YOU THIS EVENING"
-      : days === 1
-        ? "SEE YOU TOMORROW"
-        : days === 7
-          ? "ONE WEEK TO GO"
-          : days + " DAYS TO GO") +
-    "</p>" +
-    '<h1 style="font-weight:normal;color:#5a1d3a;margin:6px 0">Rohit Reddy &amp; Gayathiri</h1>' +
-    "<p>Dear " + esc_(r[COL.Family - 1]) + ",</p>" +
-    "<p>We look forward to welcoming you" +
-    (r[COL.People - 1] > 1 ? " and your family (" + r[COL.People - 1] + ")" : "") +
-    " at the reception.</p>" +
-    '<p style="font-size:18px"><b>' + EVENT.dateText + " · " + EVENT.timeText + "</b><br>" +
-    EVENT.place + "<br>" + EVENT.address + "</p>" +
-    table +
-    '<p><a href="' + EVENT.mapsUrl + '" style="color:#c2477c">Directions</a> · <a href="' +
-    EVENT.siteUrl + '" style="color:#c2477c">Invitation</a></p>' +
-    '<p style="color:#8b6878">With love,<br>' + EVENT.hosts + "</p>" +
-    '<p style="color:#8b6878;font-style:italic">' + NO_GIFTS + "</p></div>"
-  );
-}
+/** { subject, html, text } for one guest row. Wording follows the WhatsApp invitation. */
+function reminder_(r, days) {
+  var people = parseInt(r[COL.People - 1], 10) || 1;
+  var veg = parseInt(r[COL.Veg - 1], 10) || 0;
+  var nonveg = r[COL["Non-veg"] - 1] === "" || r[COL["Non-veg"] - 1] == null ? people - veg : parseInt(r[COL["Non-veg"] - 1], 10) || 0;
+  var many = people > 1;
+  var who = greeting_(r[COL.Family - 1], people, r[COL["Replied as"] - 1]);
+  var when = days === 1 ? "tomorrow" : days === 2 ? "this Saturday" : "on " + EVENT.dateText;
+  var kicker = days === 1 ? "See you tomorrow" : days === 2 ? "See you this Saturday" : "See you soon";
+  var you = many ? "you and your family" : "you";
+  var food = many
+    ? [veg ? veg + " vegetarian" : "", nonveg ? nonveg + " non-vegetarian" : ""].filter(String).join(", ")
+    : veg ? "vegetarian" : "non-vegetarian";
+  var guests = people + (many ? " guests" : " guest") + " · " + food;
+  var table = String(r[COL.Table - 1] || "").trim().replace(/^table\s*/i, "");
+  var tableLine = table
+    ? "Your table: " + table + " (you can also scan the QR code at the entrance)"
+    : "Your table: please scan the QR code at the entrance to find it";
+  var subject = (days === 1 ? "See you tomorrow!" : "See you this Saturday!") + " Reception of Rohit Reddy & Gayathiri";
 
+  var p1 = "With immense joy and pleasure, we, Mr. & Mrs. Mayuran, look forward to welcoming " + you +
+    " " + when + " as we celebrate the reception of our beloved daughter, Gayathiri and Rohit Reddy.";
+  var p2 = "Your gracious presence and blessings will make the celebration even more memorable. Here is everything you need for the evening:";
+  var p3 = "If your plans have changed, please let us know as soon as possible by updating your RSVP on the invitation, or call us:";
+
+  // ---- plain text (shown by email apps that don't display HTML)
+  var text =
+    "Dear " + who + ",\n\n" + p1 + " ❤️\n\n" + p2 + "\n\n" +
+    "Date: " + EVENT.dateText + "\n" +
+    "Time: " + EVENT.timeText + ", followed by dinner\n" +
+    "Venue: " + EVENT.place + ", " + EVENT.address + "\n" +
+    "Your reply: " + guests + "\n" +
+    tableLine + "\n\n" +
+    "Directions: " + EVENT.mapsUrl + "\n" +
+    "Invitation: " + EVENT.siteUrl + "\n\n" +
+    p3 + "\n" + EVENT.contacts.map(function (c) { return c[0] + " – " + c[1]; }).join("\n") + "\n\n" +
+    NO_GIFTS + "\n\n" +
+    "With warm regards and love,\n" + SENDER_NAME + "\n" + EVENT.hosts;
+
+  // ---- HTML
+  var gold = "#a87a1f", wine = "#5a1d3a", ink = "#4a2233", soft = "#8b6878";
+  var row = function (icon, label, value) {
+    return '<tr><td style="padding:8px 10px 8px 0;vertical-align:top;font-size:20px;width:30px">' + icon + "</td>" +
+      '<td style="padding:8px 0;vertical-align:top"><div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:' + gold + '">' + label + "</div>" +
+      '<div style="font-size:17px;line-height:1.45;color:' + ink + '">' + value + "</div></td></tr>";
+  };
+  var btn = function (href, label, solid) {
+    return '<a href="' + href + '" style="display:inline-block;margin:6px;padding:12px 22px;border-radius:999px;text-decoration:none;font-size:15px;' +
+      (solid ? "background:#c2477c;color:#ffffff" : "border:1px solid #c2477c;color:#c2477c") + '">' + label + "</a>";
+  };
+  var html =
+    '<div style="background:#f6efe6;padding:24px 12px">' +
+    '<div style="font-family:Georgia,\'Times New Roman\',serif;color:' + ink + ';max-width:560px;margin:0 auto;background:#fffbf6;border:1px solid #e9d2a0;border-radius:18px;overflow:hidden">' +
+    '<div style="height:6px;background:linear-gradient(90deg,#e8a33d,#c2477c,#e8a33d)"></div>' +
+    '<div style="padding:28px 26px 8px;text-align:center">' +
+    '<div style="font-size:12px;letter-spacing:4px;text-transform:uppercase;color:' + gold + '">' + kicker + "</div>" +
+    '<div style="font-size:30px;color:' + wine + ';margin:10px 0 2px">Rohit Reddy &amp; Gayathiri</div>' +
+    '<div style="font-size:15px;font-style:italic;color:' + soft + '">Reception · ' + EVENT.dateText + "</div>" +
+    '<div style="color:' + gold + ';font-size:18px;margin:14px 0 0">❦</div></div>' +
+    '<div style="padding:8px 28px 4px;font-size:17px;line-height:1.6">' +
+    "<p>Dear " + esc_(who) + ",</p>" +
+    "<p>" + esc_(p1) + " ❤️</p>" +
+    "<p>" + esc_(p2) + "</p></div>" +
+    '<div style="margin:6px 22px 14px;padding:10px 18px;background:#ffffff;border:1px solid #f0e2c4;border-radius:14px">' +
+    '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse">' +
+    row("📅", "Date", EVENT.dateText) +
+    row("🕕", "Time", EVENT.timeText + ", followed by dinner") +
+    row("📍", "Venue", esc_(EVENT.place) + "<br>" + esc_(EVENT.address)) +
+    row("👥", "Your reply", esc_(guests)) +
+    row("🪑", "Your table", table ? "<b>" + esc_(table) + "</b><br><span style=\"font-size:14px;color:" + soft + "\">You can also scan the QR code at the entrance.</span>" : "Please scan the QR code at the entrance to find your table.") +
+    "</table></div>" +
+    '<div style="text-align:center;padding:2px 16px 10px">' + btn(EVENT.mapsUrl, "Get directions", true) + btn(EVENT.siteUrl, "Open the invitation", false) + "</div>" +
+    '<div style="padding:4px 28px 0;font-size:15px;line-height:1.6;color:' + ink + '"><p>' + esc_(p3) + "</p>" +
+    '<p style="margin-top:-6px">' + EVENT.contacts.map(function (c) {
+      return esc_(c[0]) + ' – <a href="tel:' + c[1].replace(/\s/g, "") + '" style="color:#c2477c;text-decoration:none">' + esc_(c[1]) + "</a>";
+    }).join("<br>") + "</p></div>" +
+    '<div style="margin:10px 22px 0;padding:12px 16px;background:#fff3e3;border-radius:12px;text-align:center;font-style:italic;color:' + wine + ';font-size:15px">🙏 ' + esc_(NO_GIFTS) + "</div>" +
+    '<div style="padding:18px 28px 26px;font-size:16px;line-height:1.6">With warm regards and love,<br><b style="color:' + wine + '">' + esc_(SENDER_NAME) + "</b><br>" +
+    '<span style="font-size:14px;color:' + soft + '">' + esc_(EVENT.hosts) + "</span></div>" +
+    '<div style="padding:12px 20px;border-top:1px solid #f0e2c4;text-align:center;font-size:12px;color:' + soft + '">You are receiving this because you replied to our invitation with this email address.</div>' +
+    "</div></div>";
+  return { subject: subject, html: html, text: text };
+}
 
 // ------------------------------------------------------------------ phone & email checks (same rules as src/lib/phone.js)
 /** National-number rules per country code (no leading 0). Other codes: 8–15 digits in total. */

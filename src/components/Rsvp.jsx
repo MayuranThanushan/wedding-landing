@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLang } from '../i18n/index.jsx';
 import { dict } from '../i18n/pick.js';
 import { RSVP } from '../i18n/rsvp.js';
@@ -43,9 +43,9 @@ function CallUs({ s }) {
 }
 
 /**
- * RSVP for invited families only: name + phone number → we find the family on the guest list (Guests tab;
- * the number must be on the family's row and the name must match the family)
- * → come? → how many (up to their reserved seats)? → food? → send.
+ * RSVP for invited families only: phone number → we find the family on the guest list (Guests tab; the
+ * number must be on the family's row — no name check) → come? → how many (up to their reserved seats)?
+ * → food? → send. The WhatsApp invite link carries the number (?p=…), so that family's form opens directly.
  */
 export default function Rsvp() {
   const { t, lang } = useLang();
@@ -59,7 +59,6 @@ export default function Rsvp() {
   const start = useRef(parsePhone(linkPhone || saved?.phone || '')).current;
   const [cc, setCc] = useState(start.id); // country of the phone number
   const [phone, setPhone] = useState(start.national); // the number without the country code
-  const [name, setName] = useState(saved?.name || '');
   const [guest, setGuest] = useState(null); // lookup result
   const [notFound, setNotFound] = useState(false);
   const [coming, setComing] = useState(null);
@@ -86,14 +85,13 @@ export default function Rsvp() {
     } else setPhone(v.replace(cc === 'XX' ? /[^\d+\s-]/g : /[^\d\s-]/g, ''));
   };
 
-  const findFamily = async (id = cc, nat = phone, who = name) => {
+  const findFamily = async (id = cc, nat = phone) => {
     setError(''); setNotFound(false);
-    if (!/\p{L}{3}/u.test(who)) return setError(s.errName);
     const bad = phoneError(id, nat);
     if (bad) return setError(bad);
     setBusy(true);
     try {
-      const g = await lookupGuest(fullPhone(id, nat), who.trim(), lang);
+      const g = await lookupGuest(fullPhone(id, nat), '', lang);
       if (!g.found) { setNotFound(true); setGuest(null); return; }
       setGuest(g);
       const r = g.reply;
@@ -110,13 +108,18 @@ export default function Rsvp() {
     }
   };
 
+  // Opened from the personal invite link: look the family up straight away (no typing needed).
+  useEffect(() => {
+    if (linkPhone && !savedFits && validPhone(start.id, start.national)) findFamily(start.id, start.national);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const send = async (e) => {
     e.preventDefault();
     setError(''); setErrorCall(false);
     if (coming === null || (coming && (!people || !food || (food === 'mixed' && !vegCount)))) return setError(s.errStep);
     if (email.trim() && !validEmail(email)) return setError(s.errEmail);
-    const reply = { name: name.trim(), phone: fullPhone(cc, phone), email: email.trim(), coming, people: coming ? people : 0, veg: coming ? vegCount : 0, lang };
+    const reply = { name: '', phone: fullPhone(cc, phone), email: email.trim(), coming, people: coming ? people : 0, veg: coming ? vegCount : 0, lang };
     setBusy(true);
     try {
       const res = await submitRsvp(reply);
@@ -139,7 +142,7 @@ export default function Rsvp() {
     }
   };
 
-  const reset = () => { setGuest(null); setNotFound(false); setError(''); setPhone(''); setName(''); };
+  const reset = () => { setGuest(null); setNotFound(false); setError(''); setPhone(''); };
   const suggestion = email && emailSuggestion(email);
 
   let body;
@@ -156,16 +159,14 @@ export default function Rsvp() {
             <p className="rv-hint">{s.tableHint}</p>
           </>
         )}
-        <button type="button" className="rv-link" onClick={() => { const p = parsePhone(done.phone); setDone(null); setCc(p.id); setPhone(p.national); setName(done.name || ''); findFamily(p.id, p.national, done.name || ''); }}>{s.change}</button>
+        <button type="button" className="rv-link" onClick={() => { const p = parsePhone(done.phone); setDone(null); setCc(p.id); setPhone(p.national); findFamily(p.id, p.national); }}>{s.change}</button>
       </div>
     );
   } else if (!guest) {
     body = (
       <form className="rv" onSubmit={(e) => { e.preventDefault(); findFamily(); }} noValidate>
         <fieldset className="rv-step">
-          <legend>{s.whoQ}</legend>
-          <input className="rv-input" value={name} onChange={(e) => { setName(e.target.value); setNotFound(false); setError(''); }}
-            placeholder={s.name} aria-label={s.name} autoComplete="name" autoFocus={!!linkPhone} />
+          <legend>{s.phoneQ}</legend>
           <div className="rv-phone">
             <label className="rv-input rv-cc">
               <span aria-hidden="true">{byId[cc].flag} {byId[cc].cc ? `+${byId[cc].cc}` : '+…'}</span>

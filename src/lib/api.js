@@ -31,7 +31,7 @@ const demoGuest = (phone) => {
 };
 
 /**
- * Step 1: finds the invited family by phone number + name (the Guests list in the Sheet). Demo mode skips the name check.
+ * Step 1: finds the invited family by phone number only (the Guests list in the Sheet).
  * → { found: false } or { found: true, family, seats, max, locked, reply: { coming, people, veg, email } | null }
  * `max` is how many people they may reply with right now (lower than `seats` once increases are locked).
  */

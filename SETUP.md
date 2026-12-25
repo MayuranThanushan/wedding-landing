@@ -69,7 +69,7 @@ Only families on the **Guests** list can RSVP. The website finds them by phone n
 
 | Column     | What to type                                                                                                                                       |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Family** | How the family should be greeted, e.g. `Kumar Family` or `Mr. & Mrs. Silva`. When replying, guests type their name, and **one word of it must match a word here** (titles and "family" don't count; a one-letter typo is forgiven). Add first names, or a spelling in Tamil or Telugu, in brackets if helpful: `Kumar Family (Ravi, Priya, ரவி)`. |
+| **Family** | How the family should be greeted, e.g. `Kumar Family` or `Mr. & Mrs. Silva`. Shown to the guest as "Welcome, Kumar Family!" and used in the WhatsApp invite and reminder email. Anything in brackets is left out of greetings, so you can keep notes there: `Kumar Family (Ravi, Priya)`. |
 | **Phone**  | The number you'll send the invite to. Add other family members' numbers with commas (`077 123 4567, 071 765 4321`) so any of them can reply. Write numbers outside Sri Lanka with the country code (`+91 98765 43210`). |
 | **Seats**  | How many people the family is invited as. Left empty means 2.                                                                                       |
 | **Table**  | Optional now, or later. Pick from the dropdown.                                                                                                    |
@@ -136,9 +136,10 @@ The general link `https://rohit-gayathiri.vercel.app` (and the card's QR) still 
 - **From 30 January 2027:** families who already replied can reduce or cancel, but not add people (they're asked to call you). Families who haven't replied can still reply for their full seats, because their seats were held for them. The date is `LOCK_INCREASES_FROM` at the top of Code.gs.
 - **Phone number is checked:** guests pick their country code (Sri Lanka is the default; pasting `+91 …` switches it by itself), and the number must fit that country's format. Junk like `1111111111` or `1234567890` is refused. The Sheet checks it again.
 - **Email is optional but checked:** it must look like `name@gmail.com`, and typos like `gmial.com` get a "Did you mean…?" fix. If a bad email still reaches the Sheet, the reply is saved without it.
-- **Name and phone must both fit:** the number has to be in the family's **Phone** cell, and the name they type has to match the **Family** cell.
-- **If either doesn't fit:** the guest sees "please contact us" with the parents' call and WhatsApp buttons. They aren't told whose number it is.
-- **What you see:** the attempt appears in **Unmatched** and in the evening email, with the name they typed, why it didn't match, and the reply they tried to send. Call them, then fix that family's **Phone** or **Family** cell.
+- **Matched by phone number only:** if the number is in a family's **Phone** cell, that family's form opens. Names are never checked, because people spell them in too many ways.
+- **The invite link opens the form directly:** the WhatsApp link carries the family's number (`/?p=0771234567`), so tapping it shows "Welcome, Kumar Family!" straight away, with nothing to type. Guests who open the plain site address type their number instead.
+- **If the number isn't on the list:** the guest sees "please contact us" with the parents' call and WhatsApp buttons.
+- **What you see:** the attempt appears in **Unmatched** and in the evening email, with the reply they tried to send. Call them, then add the number to that family's **Phone** cell (after a comma).
 
 Replies show up in the Sheet as they come in. **File → Download → Microsoft Excel** gives you an Excel copy at any time.
 
@@ -162,7 +163,7 @@ Replies show up in the Sheet as they come in. **File → Download → Microsoft 
 4. **Reminder email:** one email per guest, from mayuranthanushan@gmail.com (shown as "Mr. & Mrs. Mayuran").
    - **When:** about 9 AM (Colombo time) on **Thursday 18 February**. Families who reply after that get it on Friday 19 February. Nothing goes out earlier, or on the day itself.
    - **Who:** families marked **Coming = Yes** with a valid email. The date it went is written in **Reminder sent**, so nobody gets it twice.
-   - **Greeting:** one guest is greeted by name ("Dear Thanushan", using the name they typed). Several guests are greeted as a family ("Dear Thanushan & Family", "Dear Kumar Family").
+   - **Greeting:** one guest is greeted by name ("Dear Thanushan", from the **Family** cell). Several guests are greeted as a family ("Dear Thanushan & Family", "Dear Kumar Family").
    - **What it contains:** the date, time (followed by dinner), venue, their headcount and food choices, their table (or "scan the QR code at the entrance"), Directions and Invitation buttons, your phone numbers in case plans change, and the no-boxed-gifts note.
    - **Limits:** Gmail allows about 100 emails a day; any extra go the next morning. For guests without email, filter **Status = Coming** and send a WhatsApp reminder.
 
@@ -174,7 +175,7 @@ Replies show up in the Sheet as they come in. **File → Download → Microsoft 
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | RSVP says "didn't go through" | Check `VITE_APPS_SCRIPT_URL` in Vercel, check that the deployment has **Who has access: Anyone**, then redeploy the site.      |
 | Reply isn't saved in the Sheet | Run **setup** again, then redeploy the web app as a **New version** (step 3 note).                                             |
-| "We couldn't find your name with this number" for an invited family | Look in **Unmatched** → **Why**. "Number not on the guest list": add the number to the family's **Phone** cell, after a comma. "Name doesn't match": add the name they typed to the **Family** cell, in brackets. |
+| "We couldn't find this number" for an invited family | Find their attempt in **Unmatched**, then add that number to the family's **Phone** cell, after a comma. |
 | A family needs more seats     | Change their **Seats**. They can then reply again with the higher number (even after 30 January).                            |
 | Photos don't arrive           | Check that **Summary → Photos folder** has a link. Very large videos aren't supported; photos only.                            |
 | Reminders didn't send         | In Apps Script, open **Triggers** (⏰ icon) and check there's a daily `sendReminders` trigger. Running **setup** recreates it. Run **checkReminders** and read the Execution log. |
@@ -183,6 +184,5 @@ Replies show up in the Sheet as they come in. **File → Download → Microsoft 
 
 ### Known limitations
 
-- **Someone answering for another family:** to do this, they need both the family's phone number and a name that matches. A relative or close friend could still do it. The site can't tell who is really holding the phone, so watch the evening email for unexpected changes.
+- **Someone answering for another family:** anyone who knows (or is forwarded) a family's invite link or phone number can open that family's form, see the family name and change the reply. Seats can never go above what you set. Watch the evening email for unexpected changes.
 - **Table finder:** anyone at the venue who knows a family's surname (5+ letters, or the exact short name) or phone number can see that family's table. Other families at the table are never shown.
-- **Names in another script:** a guest who types their name in Tamil or Telugu matches only if that spelling is also in the **Family** cell.

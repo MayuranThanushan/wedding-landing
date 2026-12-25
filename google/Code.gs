@@ -7,8 +7,8 @@
  *               Each row has a "Send invite" WhatsApp link and a colour-coded Status.
  *   Tables    – your tables and seats; Used / Free update live. Assigning a family to a table that
  *               has no room is undone with a message.
- *   Unmatched – replies whose phone number isn't on the guest list, or whose name doesn't match that
- *               number's family (with what they tried to send, so nothing is lost; call them back).
+ *   Unmatched – replies whose phone number isn't on the guest list (with what they tried to send, so
+ *               nothing is lost; call them back). Families are matched by phone number only.
  *   RSVPs     – (sites that were live before the guest list) the old replies tab. It is only ever READ:
  *               `importOldRsvps` copies those families into Guests.
  *   Summary   – totals for you and the caterer.
@@ -365,10 +365,9 @@ function seatsNeeded_(r) {
 }
 
 /**
- * Phone number AND name must both fit: the number finds the family's row, and at least one word of the
- * name the guest types must match a word of the Family cell ("Ravi Kumar" fits "Kumar Family"; a small
- * typo is forgiven). Put first names in the cell too if you like: "Kumar Family (Ravi, Priya)".
- * Titles and "family" are ignored; a Family cell with no usable word accepts any name.
+ * Does a typed name fit the Family cell? Used ONLY to choose a greeting (never to accept or refuse a
+ * reply): at least one word must match a word of the cell ("Ravi Kumar" fits "Kumar Family"; a small typo
+ * is forgiven). Titles and "family" are ignored.
  */
 var NAME_SKIP = ["family", "mr", "mrs", "ms", "miss", "dr", "prof", "sri", "shri", "smt", "thiru", "tmt", "and", "the", "with"];
 function nameWords_(s) {
@@ -404,22 +403,24 @@ function oneEditApart_(a, b) {
   return d + (a.length - i) + (b.length - j) <= 1;
 }
 
-/** The family for this phone + name, or null (and the attempt is written to Unmatched). */
+/**
+ * The family for this phone number, or null (and the attempt is written to Unmatched).
+ * Matched on the phone number ONLY: names are typed in too many ways to be checked reliably.
+ */
 function matchGuest_(sh, phone, name, lang, tried) {
   var g = findGuest_(sh, phone);
-  if (g && nameMatches_(name, g.r[COL.Family - 1])) return g;
-  logUnmatched_(phone, name, g ? "Name doesn't match " + g.r[COL.Family - 1] : "Number not on the guest list", tried || "", lang);
+  if (g) return g;
+  logUnmatched_(phone, name, "Number not on the guest list", tried || "", lang);
   return null;
 }
 
-/** Step 1 of the RSVP: find the family by phone number + name. */
+/** Step 1 of the RSVP: find the family by phone number (the personal invite link fills it in). */
 function lookup_(b) {
   var phone = normPhone_(b.phone);
   var name = clean_(b.name, 80);
   if (!phone) return { ok: false, error: "phone" };
-  if (!nameWords_(name).length) return { ok: false, error: "name" };
   var g = matchGuest_(sheet_(), phone, name, clean_(b.lang, 5), "(only looked up)");
-  if (!g) return { ok: true, found: false }; // same answer either way: never reveal whose number it is
+  if (!g) return { ok: true, found: false };
   var r = g.r;
   var locked = isLocked_();
   var coming = r[COL.Coming - 1];
@@ -478,7 +479,7 @@ function saveRsvp_(b) {
       now,
     ],
   ]);
-  sh.getRange(g.row, COL["Replied as"]).setValue(name);
+  if (name) sh.getRange(g.row, COL["Replied as"]).setValue(name);
   return { ok: true, family: String(g.r[COL.Family - 1]), emailDropped: !!b.email && !email };
 }
 

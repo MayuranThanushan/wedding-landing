@@ -7,7 +7,7 @@ The website needs **no server and no database**. One Google account does everyth
 | Guest list, seats per family, who was sent the invite, who replied | A **Google Sheet** (**Guests** tab): open it any time, or download it as Excel |
 | RSVP replies (people, veg / non-veg)              | Written onto the family's row in **Guests**                   |
 | Tables and free seats                             | The **Tables** tab                                            |
-| One reminder email to guests (Thu 18 Feb)         | Sent automatically by the Sheet, from **mayuranthanushan@gmail.com** |
+| Three reminders to guests (16 Jan, 17 Feb, 21 Feb) | WhatsApp: tap-to-send links in the Sheet. Email: sent automatically from **mayuranthanushan@gmail.com** |
 | One summary email to you each evening             | Sent automatically by the Sheet                               |
 | Guests' photos                                    | A **Google Drive folder**                                     |
 
@@ -75,7 +75,7 @@ Only families on the **Guests** list can RSVP. The website finds them by phone n
 | **Table**  | Optional now, or later. Pick from the dropdown.                                                                                                    |
 | **Notes**  | Anything for yourself.                                                                                                                             |
 
-The other columns fill themselves: **Send invite** (a WhatsApp link), **Status**, and everything from **Coming** onwards (the reply). If a family answers by phone call, type `Yes` / `No`, **People**, **Veg** and **Non-veg** yourself.
+The other columns fill themselves: **WhatsApp** (a tap-to-send link for the invite, then each reminder; see section 8), **Status**, and everything from **Coming** onwards (the reply). The three **WA …** boxes at the end are yours to tick after sending each WhatsApp reminder. If a family answers by phone call, type `Yes` / `No`, **People**, **Veg** and **Non-veg** yourself.
 
 **Tables tab:** setup adds tables 1–20 with 10 seats each. Change them to your real tables. You can use names like `Head table` too. **Used** counts confirmed people, plus the full seats of families who haven't replied yet (their seats are held). **Free** turns red if a table goes over.
 
@@ -117,7 +117,7 @@ Then go to **Deployments → ⋯ → Redeploy**.
 5. RSVP once more with a number that's not on the list. The site shows "We couldn't find this number" with your call buttons, and the number appears in the **Unmatched** tab.
 6. In **Treasured moments**, add one photo. It appears in the Drive folder within a few seconds, and a **See everyone's photos** button appears that opens the folder.
 7. In the Sheet, pick table `1` in that row's **Table** column. Open `…/tables` on the site, type the test name, and you should see Table 1.
-8. In Apps Script, run **testReminder**. It sends one sample reminder (Thanushan & Family, 3 guests, table 5) to mayuranthanushan@gmail.com. **testReminderOnePerson** shows the wording for a single guest. Then run **checkReminders**. It sends nothing. Under **Execution log** it shows which account sends, whether the daily trigger is on, how many days are left, your remaining Gmail quota, and how many guests will get the reminder.
+8. In Apps Script, run **testReminder**. It sends one sample reminder (Thanushan & Family, 3 guests, table 5) to mayuranthanushan@gmail.com. **testReminderOnePerson** shows the wording for a single guest, and **testThankYou** sends the thank-you. **previewWhatsApp** writes all four WhatsApp messages to the Execution log (nothing is sent). Then run **checkReminders**. It sends nothing. Under **Execution log** it shows which account sends, whether the daily trigger is on, how many days are left, your remaining Gmail quota, and how many families each reminder still has to reach.
 9. Delete the test row and the Unmatched row.
 
 ## 6. Send the invitations (WhatsApp, from the Sheet)
@@ -126,7 +126,7 @@ Then go to **Deployments → ⋯ → Redeploy**.
 2. Press send, then tick that row's **Sent** box. **Status** goes from red **Not sent** to amber **Sent – no reply**, then green **Coming** or grey **Not coming** when they answer.
 3. Filter or sort by **Status** to see who still needs the invite and who to follow up. **Summary** shows the counts.
 
-If you change a family's name, phone or seats, the link updates by itself. **Reception → Refresh WhatsApp invite links** rebuilds them all.
+If you change a family's name, phone or seats, the link updates by itself. **Reception → Refresh WhatsApp links** rebuilds them all.
 
 The general link `https://rohit-gayathiri.vercel.app` (and the card's QR) still works: guests type their phone number, and only numbers on the list can reply.
 
@@ -160,12 +160,30 @@ Replies show up in the Sheet as they come in. **File → Download → Microsoft 
    - Searching needs **5 or more letters** to match part of a name. **3–4 letters** only find an exact whole word (`Rao`), so a short guess like `kum` lists nobody.
    - Phone numbers work from 6 digits, in any form (`077 123`, `0771234567`, `+94 77…`).
 3. **Caterer:** **Summary** shows total guests and the vegetarian and non-vegetarian counts.
-4. **Reminder email:** one email per guest, from mayuranthanushan@gmail.com (shown as "Mr. & Mrs. Mayuran").
-   - **When:** about 9 AM (Colombo time) on **Thursday 18 February**. Families who reply after that get it on Friday 19 February. Nothing goes out earlier, or on the day itself.
-   - **Who:** families marked **Coming = Yes** with a valid email. The date it went is written in **Reminder sent**, so nobody gets it twice.
+4. **Reminders.** There are three, and each goes by **WhatsApp** (you tap to send) and, where the guest gave one, by **email** (automatic):
+
+   | | When | Who | WhatsApp | Email |
+   | --- | --- | --- | --- | --- |
+   | **1. Please reply** | from Sat **16 Jan** | invite sent (**Sent** ticked), no reply yet | ✓ | – (they haven't given an email yet) |
+   | **2. See you Saturday** | from Wed **17 Feb** | **Coming = Yes** | ✓ | ✓ 17 Feb, ~9 AM (late replies until Fri 19 Feb) |
+   | **3. Thank you + photos** | from Sun **21 Feb** | **Coming = Yes** | ✓ | ✓ 21 Feb, ~9 AM |
+
+   **Sending on WhatsApp:**
+   - The **WhatsApp** column always shows what's due for each family: **Invite ↗**, **Reply reminder ↗**, **Event reminder ↗** or **Thank-you ↗**. It switches by itself on those dates.
+   - Tap the link: WhatsApp opens with the message already typed, sent from your own number. Press Send, then tick that family's **WA reply reminder** / **WA event reminder** / **WA thank-you** box. The link disappears, so whatever is still showing is what's left to send.
+   - Families whose invite isn't sent yet keep showing **Invite ↗** until **Sent** is ticked (until 20 Feb).
+   - To send a reminder early, or to see the messages: **Reception → WhatsApp column shows… → 1 / 2 / 3**. Choose **By date (normal)** afterwards.
+   - The links include the family's number and open their RSVP form directly. Reminders 1 and 2 jump straight to the form; reminder 2 asks them to mark "Not coming" if their plans have changed. The thank-you opens the photo upload.
+   - The messages have no emojis, because WhatsApp links break them.
+   - Why tap-to-send and not fully automatic: automatic WhatsApp sending needs Meta's paid WhatsApp Business API with a separate business number and pre-approved messages, and the messages wouldn't come from your number. Unofficial "auto-send" tools can get your number banned.
+
+   **Emails:**
+   - Sent from mayuranthanushan@gmail.com (shown as "Mr. & Mrs. Mayuran"). The dates they went are written in **Reminder email** and **Thank-you email**, so nobody gets one twice.
    - **Greeting:** one guest is greeted by name ("Dear Thanushan", from the **Family** cell). Several guests are greeted as a family ("Dear Thanushan & Family", "Dear Kumar Family").
-   - **What it contains:** the date, time (followed by dinner), venue, their headcount and food choices, their table (or "scan the QR code at the entrance"), Directions and Invitation buttons, your phone numbers in case plans change, and the no-boxed-gifts note.
-   - **Limits:** Gmail allows about 100 emails a day; any extra go the next morning. For guests without email, filter **Status = Coming** and send a WhatsApp reminder.
+   - **Reminder 2** has the date, time, venue, their headcount and food choices, their table (or "scan the QR code at the entrance"), **Get directions** and **Update my reply** buttons, how to mark "Not coming", your phone numbers, and the no-boxed-gifts note.
+   - **Reminder 3** thanks them and has an **Upload photos** button. Because it goes to everyone who said they were coming, the wording also suits anyone who couldn't make it in the end.
+   - **Limits:** Gmail allows about 100 emails a day; any extra go the next morning.
+   - **Check at any time:** **Reception → Check reminders** shows how many families each reminder still has to reach. It sends nothing.
 
 ---
 
@@ -178,7 +196,7 @@ Replies show up in the Sheet as they come in. **File → Download → Microsoft 
 | "We couldn't find this number" for an invited family | Find their attempt in **Unmatched**, then add that number to the family's **Phone** cell, after a comma. |
 | A family needs more seats     | Change their **Seats**. They can then reply again with the higher number (even after 30 January).                            |
 | Photos don't arrive           | Check that **Summary → Photos folder** has a link. Very large videos aren't supported; photos only.                            |
-| Reminders didn't send         | In Apps Script, open **Triggers** (⏰ icon) and check there's a daily `sendReminders` trigger. Running **setup** recreates it. Run **checkReminders** and read the Execution log. |
+| Reminder emails didn't send   | In Apps Script, open **Triggers** (⏰ icon) and check there's a daily `sendReminders` trigger. Running **setup** recreates it. Run **checkReminders** and read the Execution log. |
 | The same family replied twice | All numbers in a family's **Phone** cell lead to the same row, so a second reply updates it.                                   |
 | Upgrading from the old **RSVPs** tab | It's no longer used. Copy those families into **Guests** (with Seats), then delete the old tab.                       |
 

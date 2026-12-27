@@ -6,7 +6,7 @@ A React + Vite site on Vercel, hosted at https://rohit-gayathiri.vercel.app. The
 
 | URL | What it is |
 | --- | --- |
-| `/` | The invitation, one link for every guest. Envelope (music and petals) → photo hero → invitation card from the bride's parents → venue and map → simple RSVP → share photos → contacts |
+| `/` | The invitation, one link for every guest. Envelope (music and petals) → photo hero → invitation card from the bride's parents → venue and map → simple RSVP → share photos (private, from the reception day) → contacts |
 | `/tables` | "Find your table", opened from the QR poster at the venue. Shows the guest's table and who else is at it |
 | `/poster` | Printable A4 poster with that QR code |
 | `/engagement/` | The engagement site, kept as a keepsake |
@@ -39,7 +39,6 @@ Without `VITE_APPS_SCRIPT_URL` the site runs in **demo mode**: replies and photo
 | Name | What |
 | --- | --- |
 | `VITE_APPS_SCRIPT_URL` | The Apps Script web app URL (SETUP step 3) |
-| `VITE_PHOTOS_URL` | The Google Drive photos folder link (for the "View all photos" button) |
 | `VITE_SITE_URL` | The public site address (used for the QR poster) |
 
 None of these are secret: the web app only accepts RSVPs and photos, and answers table lookups.

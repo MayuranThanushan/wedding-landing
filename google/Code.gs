@@ -41,6 +41,8 @@ var EVENT = {
   ],
   replyBy: "20th January 2027",
 };
+var FINAL_COUNT_FROM = "2027-02-17"; // final numbers to the caterer: from this date online replies can only reduce or cancel (no new "coming")
+var REPLIES_CLOSE_ON = "2027-02-20"; // the reception day: from this date the online form is closed ("please call us")
 var LOCK_INCREASES_FROM = "2027-01-30"; // from this Sri Lanka date, families who already replied can't add people (they can still reduce or cancel)
 var DEFAULT_SEATS = 2; // used when a family's Seats cell is left empty
 // Three reminders (WhatsApp tap-to-send links in the Sheet; emails go automatically at ~9 AM):
@@ -56,6 +58,11 @@ var WA_THANKS_FROM = "2027-02-21"; // email goes the day after (Sun 21 Feb), or 
 var SENDER_EMAIL = "mayuranthanushan@gmail.com"; // the Google account this script must run as; emails go out from it
 var SENDER_NAME = "Mr. & Mrs. Mayuran";
 var DIGEST_HOUR = 20; // your daily summary email, ~8 PM
+// Guest photos: PRIVATE Drive folder (only you, plus anyone you share it with yourself). Uploads are accepted
+// only from numbers on the guest list, only between these Sri Lanka dates, up to PHOTO_LIMIT per family.
+var PHOTOS_FROM = "2027-02-20"; // the day of the reception
+var PHOTOS_UNTIL = "2027-03-31";
+var PHOTO_LIMIT = 150;
 var NO_GIFTS =
   "Your blessings are the greatest gift to us; we kindly request no boxed gifts.";
 
@@ -264,8 +271,9 @@ function setup() {
     folder = DriveApp.createFolder("Rohit & Gayathiri – Reception photos");
     props.setProperty("FOLDER_ID", folder.getId());
   }
-  folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  makePrivate_(folder); // guests' photos are never public
   sum.getRange(lines.length, 2).setValue(folder.getUrl());
+  photoLog_();
 
   // Daily triggers: guest reminders ~9 AM, your summary email ~8 PM
   ScriptApp.getProjectTriggers().forEach(function (t) {
@@ -301,6 +309,7 @@ function onOpen() {
         .addItem("3. Thank-you messages (from 21 Feb)", "waShowThanks"),
     )
     .addItem("Email me today's summary now", "sendDigestNow")
+    .addItem("Make the photos folder private", "lockPhotos")
     .addItem("Check reminders (sends nothing)", "checkReminders")
     .addItem("Copy replies from the old RSVPs tab", "importOldRsvps")
     .addToUi();
@@ -310,7 +319,7 @@ function onOpen() {
 function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.action === "table") return json_(findTable_(p.q));
-  return json_({ ok: true, photos: folderUrl_() });
+  return json_({ ok: true }); // (the photos folder link is never given out)
 }
 
 function doPost(e) {
@@ -320,12 +329,19 @@ function doPost(e) {
   } catch (err) {
     return json_({ ok: false, error: "bad_request" });
   }
+  if (body.action === "upload") {
+    // photos don't take the lock: a guest uploading 30 photos at the reception mustn't hold up anyone else
+    try {
+      return json_(savePhoto_(body));
+    } catch (err) {
+      return json_({ ok: false, error: String((err && err.message) || err) });
+    }
+  }
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return json_({ ok: false, error: "busy" });
   try {
     if (body.action === "lookup") return json_(lookup_(body));
     if (body.action === "rsvp") return json_(saveRsvp_(body));
-    if (body.action === "upload") return json_(savePhoto_(body));
     if (body.action === "table") return json_(findTable_(body.q));
     return json_({ ok: false, error: "unknown_action" });
   } catch (err) {
@@ -371,6 +387,12 @@ function isLocked_() {
     LOCK_INCREASES_FROM
   );
 }
+function isFinal_() {
+  return colomboToday_() >= FINAL_COUNT_FROM;
+}
+function repliesClosed_() {
+  return colomboToday_() >= REPLIES_CLOSE_ON;
+}
 /** The most people this family may reply with right now. */
 function maxPeople_(r, locked) {
   var seats = seatsOf_(r);
@@ -379,7 +401,27 @@ function maxPeople_(r, locked) {
   if (coming === "Yes")
     return Math.min(seats, parseInt(r[COL.People - 1], 10) || seats);
   if (coming === "No") return 0; // after the lock date, changing "No" to "Yes" needs a call
+  if (isFinal_()) return 0; // final count sent: a family that never replied can only say "No" online
   return seats; // never replied: their seats were held for them, so they can still reply in full
+}
+/**
+ * The secret code in each family's personal link (?p=…&k=…). Only a request carrying the right code is
+ * told the family's name, so guessing phone numbers on the site reveals nothing. Made from the number and
+ * a random secret kept in this script (INVITE_SECRET).
+ */
+function inviteKey_(phone) {
+  var key = digits_(firstPhone_(phone)).slice(-9);
+  if (key.length < 8) return "";
+  var props = PropertiesService.getScriptProperties();
+  var secret = props.getProperty("INVITE_SECRET");
+  if (!secret) {
+    secret = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty("INVITE_SECRET", secret);
+  }
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(key, secret)).replace(/[=_-]/g, "").slice(0, 10);
+}
+function keyOk_(phone, k) {
+  return !!k && String(k) === inviteKey_(phone);
 }
 /** Seats a family takes at their table: confirmed people, or their full allowance until they reply. */
 function seatsNeeded_(r) {
@@ -441,28 +483,31 @@ function matchGuest_(sh, phone, name, lang, tried) {
 
 /** Step 1 of the RSVP: find the family by phone number (the personal invite link fills it in). */
 function lookup_(b) {
+  if (repliesClosed_()) return { ok: false, error: "closed" };
   var phone = normPhone_(b.phone);
   var name = clean_(b.name, 80);
   if (!phone) return { ok: false, error: "phone" };
   var g = matchGuest_(sheet_(), phone, name, clean_(b.lang, 5), "(only looked up)");
   if (!g) return { ok: true, found: false };
+  var mine = keyOk_(phone, b.k); // opened from their own invite link
   var r = g.r;
   var locked = isLocked_();
   var coming = r[COL.Coming - 1];
   return {
     ok: true,
     found: true,
-    family: String(r[COL.Family - 1]),
+    family: mine ? displayFamily_(r[COL.Family - 1]) : "", // the name only for their own link
     seats: seatsOf_(r),
     max: maxPeople_(r, locked),
     locked: locked,
+    final: isFinal_(),
     reply:
       coming === "Yes" || coming === "No"
         ? {
             coming: coming === "Yes",
             people: parseInt(r[COL.People - 1], 10) || 0,
             veg: parseInt(r[COL.Veg - 1], 10) || 0,
-            email: String(r[COL.Email - 1] || ""),
+            email: mine ? String(r[COL.Email - 1] || "") : "", // never shown to a guessed number
           }
         : null,
   };
@@ -474,6 +519,7 @@ function lookup_(b) {
  * guest's phone during the switch-over still works, or lands in Unmatched with the full reply.
  */
 function saveRsvp_(b) {
+  if (repliesClosed_()) return { ok: false, error: "closed" };
   var phone = normPhone_(b.phone);
   var name = clean_(b.name, 80);
   if (!phone) return { ok: false, error: "phone" };
@@ -488,7 +534,7 @@ function saveRsvp_(b) {
   if (!g) return { ok: false, error: "not_found" };
   var max = maxPeople_(g.r, isLocked_());
   if (coming && people > max)
-    return { ok: false, error: isLocked_() && max < seatsOf_(g.r) ? "locked" : "too_many", max: max };
+    return { ok: false, error: isFinal_() ? "final" : isLocked_() && max < seatsOf_(g.r) ? "locked" : "too_many", max: max };
   var now = new Date();
   var first = g.r[COL["First reply"] - 1] || now;
   sh.getRange(g.row, COL.Coming, 1, REPLY_COLS).setValues([
@@ -497,7 +543,7 @@ function saveRsvp_(b) {
       people,
       veg,
       people - veg,
-      email,
+      email || String(g.r[COL.Email - 1] || ""), // left empty (or mistyped): keep the email we already have
       clean_(b.lang, 5),
       phone,
       first,
@@ -506,7 +552,7 @@ function saveRsvp_(b) {
   ]);
   if (name) sh.getRange(g.row, COL["Replied as"]).setValue(name);
   setInviteLink_(sh, g.row, sh.getRange(g.row, 1, 1, HEADERS.length).getValues()[0]); // e.g. the reply reminder is no longer due
-  return { ok: true, family: String(g.r[COL.Family - 1]), emailDropped: !!b.email && !email };
+  return { ok: true, family: keyOk_(phone, b.k) ? displayFamily_(g.r[COL.Family - 1]) : "", emailDropped: !!b.email && !email };
 }
 
 /** One row per phone + name; repeats just count up and keep the latest reply they tried. */
@@ -631,7 +677,8 @@ function firstPhone_(cell) {
 /** The family's own invitation link; hash "rsvp" / "photos" jumps to that part of the page. */
 function personalLink_(phoneCell, hash) {
   var local = digits_(firstPhone_(phoneCell));
-  return EVENT.siteUrl + "/" + (INVITE_LINK_WITH_PHONE && local ? "?p=" + local : "") + (hash ? "#" + hash : "");
+  var q = INVITE_LINK_WITH_PHONE && local ? "?p=" + local + "&k=" + inviteKey_(phoneCell) : "";
+  return EVENT.siteUrl + "/" + q + (hash ? "#" + hash : "");
 }
 function colomboToday_() {
   return Utilities.formatDate(new Date(), "Asia/Colombo", "yyyy-MM-dd");
@@ -700,7 +747,7 @@ function thanksMessage_(r) {
     "Dear " + greeting_(r[COL.Family - 1], people, r[COL["Replied as"] - 1]) + "\n\n" +
     "Thank you so much for being part of the reception of our beloved daughter, Gayathiri and Rohit Reddy. " +
     "Your love and blessings made the evening truly special for our family.\n\n" +
-    "If you took any photos or videos, we would love to see them. You can upload them on the invitation here:\n\n" +
+    "If you took any photos at the reception, we would love to see them. You can share them with us privately on the invitation here:\n\n" +
     EVENT.siteUrl + "/#photos\n\n" +
     "With heartfelt thanks and love,\nMr. & Mrs. Mayuran"
   );
@@ -816,36 +863,101 @@ function tableKey_(v) {
   return String(v == null ? "" : v).trim().toLowerCase().replace(/^table\s*/, "");
 }
 
-// ------------------------------------------------------------------ photos → Drive
+// ------------------------------------------------------------------ photos → Drive (private)
+/**
+ * A guest photo is accepted only if:
+ *   • today (Sri Lanka) is between PHOTOS_FROM and PHOTOS_UNTIL (no uploads before the reception);
+ *   • the phone number sent with it is on the guest list (the site fills it in from their RSVP / invite link);
+ *   • the family hasn't reached PHOTO_LIMIT;
+ *   • it is a real JPEG / PNG / WebP image (checked by its bytes) under 8 MB.
+ * It is saved PRIVATELY in a subfolder per family (easy to find and delete a family's photos), and logged in
+ * the "Photos" tab. Nobody but you can see the folder unless you share it yourself.
+ */
 function savePhoto_(b) {
-  var data = String(b.data || "");
-  var m = data.match(/^data:(image\/(jpeg|png|webp));base64,(.+)$/);
-  if (!m) return { ok: false, error: "bad_image" };
-  var bytes = Utilities.base64Decode(m[3]);
-  if (bytes.length > 8 * 1024 * 1024) return { ok: false, error: "too_big" };
-  var who = clean_(b.name, 60).replace(/[^\w\s.-]/g, "") || "Guest";
-  var stamp = Utilities.formatDate(new Date(), "Asia/Colombo", "yyyy-MM-dd HH.mm.ss");
-  var blob = Utilities.newBlob(
-    bytes,
-    m[1],
-    stamp + " – " + who + "." + (m[2] === "jpeg" ? "jpg" : m[2]),
-  );
-  var folder = folder_();
-  folder.createFile(blob);
-  return { ok: true, folder: folder.getUrl() };
-}
+  var today = colomboToday_();
+  if (today < PHOTOS_FROM) return { ok: false, error: "not_open" };
+  if (today > PHOTOS_UNTIL) return { ok: false, error: "closed" };
+  var phone = normPhone_(b.phone);
+  if (!phone) return { ok: false, error: "phone" };
+  var g = findGuest_(sheet_(), phone);
+  if (!g) {
+    logUnmatched_(phone, clean_(b.name, 80), "Photo upload: number not on the guest list", "(photo)", clean_(b.lang, 5));
+    return { ok: false, error: "not_found" };
+  }
+  var family = displayFamily_(g.r[COL.Family - 1]) || "Guest";
+  var log = photoLog_();
+  var count = log.getDataRange().getValues().filter(function (x) {
+    return String(x[1]) === family;
+  }).length;
+  if (count >= PHOTO_LIMIT) return { ok: false, error: "limit", max: PHOTO_LIMIT };
 
+  var m = String(b.data || "").match(/^data:image\/(jpeg|png|webp);base64,(.+)$/);
+  if (!m) return { ok: false, error: "bad_image" };
+  var bytes = Utilities.base64Decode(m[2]);
+  if (bytes.length > 8 * 1024 * 1024) return { ok: false, error: "too_big" };
+  if (!isImage_(bytes)) return { ok: false, error: "bad_image" };
+
+  var who = clean_(b.name, 60).replace(/^'/, "").replace(/[^\p{L}\p{N}\s.&-]/gu, "").trim();
+  var stamp = Utilities.formatDate(new Date(), "Asia/Colombo", "yyyy-MM-dd HH.mm.ss");
+  var safeFam = family.replace(/[^\p{L}\p{N}\s.&-]/gu, "").trim() || "Guest";
+  var file = familyFolder_(safeFam).createFile(
+    Utilities.newBlob(bytes, "image/" + m[1], stamp + " – " + safeFam + (who ? " – " + who : "") + "." + (m[1] === "jpeg" ? "jpg" : m[1])),
+  );
+  log.appendRow([new Date(), family, phone, who, file.getName(), file.getUrl()]);
+  return { ok: true, count: count + 1, max: PHOTO_LIMIT };
+}
+/** Checks the file really starts like a JPEG, PNG or WebP (not just a renamed file). */
+function isImage_(bytes) {
+  var u = function (i) { return bytes[i] & 255; };
+  if (bytes.length < 12) return false;
+  if (u(0) === 0xff && u(1) === 0xd8 && u(2) === 0xff) return true; // JPEG
+  if (u(0) === 0x89 && u(1) === 0x50 && u(2) === 0x4e && u(3) === 0x47) return true; // PNG
+  return u(0) === 0x52 && u(1) === 0x49 && u(2) === 0x46 && u(3) === 0x46 && u(8) === 0x57 && u(9) === 0x45 && u(10) === 0x42 && u(11) === 0x50; // RIFF…WEBP
+}
+function familyFolder_(name) {
+  var root = folder_();
+  var it = root.getFoldersByName(name);
+  return it.hasNext() ? it.next() : root.createFolder(name);
+}
+/** The "Photos" tab: one row per photo (when, family, number, name typed, file, link). */
+function photoLog_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var t = ss.getSheetByName("Photos");
+  if (t) return t;
+  t = ss.insertSheet("Photos");
+  t.getRange(1, 1, 1, 6).setValues([["Time", "Family", "Phone", "Name typed", "File", "Link (private)"]]).setFontWeight("bold").setBackground("#fcecf1");
+  t.getRange("C:C").setNumberFormat("@");
+  t.setFrozenRows(1);
+  return t;
+}
 function folder_() {
   var id = PropertiesService.getScriptProperties().getProperty("FOLDER_ID");
   if (!id) throw new Error("Run setup first");
   return DriveApp.getFolderById(id);
 }
-function folderUrl_() {
-  try {
-    return folder_().getUrl();
-  } catch (e) {
-    return "";
-  }
+/** Turns off "anyone with the link" on a folder and everything inside it. Returns how many items were changed. */
+function makePrivate_(folder) {
+  var n = 0;
+  var fix = function (item) {
+    if (item.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+      item.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+      n++;
+    }
+  };
+  fix(folder);
+  var files = folder.getFiles();
+  while (files.hasNext()) fix(files.next());
+  var subs = folder.getFolders();
+  while (subs.hasNext()) n += makePrivate_(subs.next());
+  return n;
+}
+/** Menu item: run this NOW on a live site. Makes the photos folder and every photo in it private. */
+function lockPhotos() {
+  var n = makePrivate_(folder_());
+  var msg = "The photos folder is now private (" + n + " item(s) changed). Only you can open it. " +
+    "People you added by name in Drive's Share box still have access: check Share → General access and the people list.";
+  Logger.log(msg);
+  try { SpreadsheetApp.getActiveSpreadsheet().toast(msg, "Photos", 15); } catch (e) { /* run from the editor */ }
 }
 
 // ------------------------------------------------------------------ table finder (QR at the venue)
@@ -1239,7 +1351,7 @@ function thankYou_(r) {
   var who = greeting_(r[COL.Family - 1], people, r[COL["Replied as"] - 1]);
   var photos = EVENT.siteUrl + "/#photos";
   var p1 = "Thank you so much for being part of the reception of our beloved daughter, Gayathiri and Rohit Reddy. Your love and blessings made the evening truly special for our family.";
-  var p2 = "If you took any photos or videos, we would love to see them. You can upload them on the invitation; they go straight to the family's album.";
+  var p2 = "If you took any photos at the reception, we would love to see them. You can share them with us on the invitation; they come privately to our family and are not shown to other guests.";
   var text = "Dear " + who + ",\n\n" + p1 + "\n\n" + p2 + "\n\nUpload photos: " + photos + "\n\n" +
     "With heartfelt thanks and love,\n" + SENDER_NAME + "\n" + EVENT.hosts;
   var html = mailPage_("Thank you",

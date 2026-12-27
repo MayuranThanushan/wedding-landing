@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLang } from '../i18n/index.jsx';
 import { dict } from '../i18n/pick.js';
 import { RSVP } from '../i18n/rsvp.js';
-import { contacts, eventById, mainEventId, rsvpBy } from '../config/wedding.js';
+import { contacts, eventById, mainEventId, rsvpBy, finalCountFrom, repliesCloseOn } from '../config/wedding.js';
 import { lookupGuest, submitRsvp } from '../lib/api.js';
 import { longDate } from '../lib/format.js';
 import { downloadIcs } from '../lib/calendar.js';
@@ -18,6 +18,9 @@ const digits = (s) => String(s || '').replace(/\D/g, '');
 const samePhone = (a, b) => digits(a).slice(-9) === digits(b).slice(-9);
 /** The invite's WhatsApp link carries the family's number (?p=0771234567) so they don't have to type it. */
 const phoneFromLink = () => { try { return new URLSearchParams(window.location.search).get('p') || ''; } catch { return ''; } };
+/** The secret code in the family's own link (&k=…): only with it does the site show their family name. */
+const keyFromLink = () => { try { return new URLSearchParams(window.location.search).get('k') || ''; } catch { return ''; } };
+const colomboToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 function Choice({ on, onClick, children, wide, disabled }) {
   return (
@@ -52,6 +55,10 @@ export default function Rsvp() {
   const s = dict(RSVP, lang);
   const ev = eventById[mainEventId];
   const linkPhone = useRef(phoneFromLink()).current;
+  const linkKey = useRef(keyFromLink()).current;
+  const today = colomboToday();
+  const closed = today >= repliesCloseOn;
+  const isFinal = today >= finalCountFrom;
   const saved = useRef(loadSaved()).current;
   const savedFits = saved && saved.family && (!linkPhone || samePhone(linkPhone, saved.phone));
 
@@ -91,7 +98,7 @@ export default function Rsvp() {
     if (bad) return setError(bad);
     setBusy(true);
     try {
-      const g = await lookupGuest(fullPhone(id, nat), '', lang);
+      const g = await lookupGuest(fullPhone(id, nat), '', lang, linkKey);
       if (!g.found) { setNotFound(true); setGuest(null); return; }
       setGuest(g);
       const r = g.reply;
@@ -101,8 +108,8 @@ export default function Rsvp() {
       setFood(r?.coming && n ? (r.veg >= n ? 'veg' : r.veg === 0 ? 'nonveg' : 'mixed') : null);
       setVeg(r?.veg || 0);
       setEmail(r?.email || '');
-    } catch {
-      setError(s.errSend);
+    } catch (err) {
+      setError(err?.message === 'closed' ? s.closed : s.errSend);
     } finally {
       setBusy(false);
     }
@@ -110,7 +117,7 @@ export default function Rsvp() {
 
   // Opened from the personal invite link: look the family up straight away (no typing needed).
   useEffect(() => {
-    if (linkPhone && !savedFits && validPhone(start.id, start.national)) findFamily(start.id, start.national);
+    if (linkPhone && !closed && !savedFits && validPhone(start.id, start.national)) findFamily(start.id, start.national);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -119,22 +126,23 @@ export default function Rsvp() {
     setError(''); setErrorCall(false);
     if (coming === null || (coming && (!people || !food || (food === 'mixed' && !vegCount)))) return setError(s.errStep);
     if (email.trim() && !validEmail(email)) return setError(s.errEmail);
-    const reply = { name: '', phone: fullPhone(cc, phone), email: email.trim(), coming, people: coming ? people : 0, veg: coming ? vegCount : 0, lang };
+    const reply = { name: '', k: linkKey, phone: fullPhone(cc, phone), email: email.trim(), coming, people: coming ? people : 0, veg: coming ? vegCount : 0, lang };
     setBusy(true);
     try {
       const res = await submitRsvp(reply);
-      const mine = { ...reply, family: res.family || guest.family };
+      const mine = { ...reply, k: undefined, family: res.family || guest.family || '' };
       keepSaved(mine);
       setDone(mine);
       if (coming) petalShower();
     } catch (err) {
       const code = err?.message;
       if (code === 'not_found') { setGuest(null); setNotFound(true); }
-      else if (code === 'too_many' || code === 'locked') {
+      else if (code === 'closed') { setError(s.closed); setErrorCall(true); }
+      else if (code === 'too_many' || code === 'locked' || code === 'final') {
         const allowed = err.info?.max ?? max;
-        setGuest((g) => ({ ...g, max: allowed, locked: code === 'locked' || g.locked }));
+        setGuest((g) => ({ ...g, max: allowed, locked: code !== 'too_many' || g.locked, final: code === 'final' || g.final }));
         setPeople((p) => Math.min(p, allowed));
-        setError(code === 'locked' ? s.lockedNote : s.errTooMany(allowed));
+        setError(code === 'final' ? s.finalNote : code === 'locked' ? s.lockedNote : s.errTooMany(allowed));
         setErrorCall(true);
       } else setError(s.errSend);
     } finally {
@@ -146,7 +154,14 @@ export default function Rsvp() {
   const suggestion = email && emailSuggestion(email);
 
   let body;
-  if (done) {
+  if (closed && !done) {
+    body = (
+      <div className="rv-notfound" role="status">
+        <p>{s.closed}</p>
+        <CallUs s={s} />
+      </div>
+    );
+  } else if (done) {
     body = (
       <div className="rv-thanks">
         <div className="rv-thanks-icon" aria-hidden="true">{done.coming ? '❤️' : '🙏'}</div>
@@ -159,7 +174,7 @@ export default function Rsvp() {
             <p className="rv-hint">{s.tableHint}</p>
           </>
         )}
-        <button type="button" className="rv-link" onClick={() => { const p = parsePhone(done.phone); setDone(null); setCc(p.id); setPhone(p.national); findFamily(p.id, p.national); }}>{s.change}</button>
+        {!closed && <button type="button" className="rv-link" onClick={() => { const p = parsePhone(done.phone); setDone(null); setCc(p.id); setPhone(p.national); findFamily(p.id, p.national); }}>{s.change}</button>}
       </div>
     );
   } else if (!guest) {
@@ -196,7 +211,7 @@ export default function Rsvp() {
     body = (
       <form className="rv" onSubmit={send} noValidate>
         <div className="rv-welcome">
-          <p className="rv-family">{s.welcome(guest.family)}</p>
+          <p className="rv-family">{guest.family ? s.welcome(guest.family) : s.welcomeAnon}</p>
           <p className="rv-note">{s.reserved(guest.seats)}</p>
           <button type="button" className="rv-link" onClick={reset}>{s.notYou}</button>
         </div>
@@ -207,7 +222,7 @@ export default function Rsvp() {
             <Choice on={coming === true} disabled={max < 1} onClick={() => { setComing(true); if (max === 1) setPeople(1); }}><span aria-hidden="true">✓</span> {s.yes}</Choice>
             <Choice on={coming === false} onClick={() => setComing(false)}><span aria-hidden="true">✕</span> {s.no}</Choice>
           </div>
-          {max < 1 && <><p className="rv-note">{s.lockedNo}</p><CallUs s={s} /></>}
+          {max < 1 && <><p className="rv-note">{guest.final || isFinal ? s.finalNo : s.lockedNo}</p><CallUs s={s} /></>}
         </fieldset>
 
         {coming && max > 1 && (
@@ -226,7 +241,7 @@ export default function Rsvp() {
                 <button type="button" onClick={() => setPeople((p) => Math.min(max, p + 1))} aria-label="+">+</button>
               </div>
             )}
-            <p className="rv-note">{lockedLess ? s.lockedNote : null}</p>
+            <p className="rv-note">{lockedLess ? (guest.final || isFinal ? s.finalNote : s.lockedNote) : null}</p>
           </fieldset>
         )}
 

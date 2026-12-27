@@ -35,14 +35,14 @@ const demoGuest = (phone) => {
  * → { found: false } or { found: true, family, seats, max, locked, reply: { coming, people, veg, email } | null }
  * `max` is how many people they may reply with right now (lower than `seats` once increases are locked).
  */
-export async function lookupGuest(phone, name, lang) {
-  if (DEMO) return delay(demoGuest(phone) || { found: false });
-  return post({ action: 'lookup', phone, name, lang });
+export async function lookupGuest(phone, name, lang, k = '') {
+  if (DEMO) { const g = demoGuest(phone); return delay(g ? { ...g, family: k ? g.family : '' } : { found: false }); }
+  return post({ action: 'lookup', phone, name, lang, k });
 }
 
 /**
  * Step 2: saves the family's reply onto their row. { name, phone, email?, coming: boolean, people, veg, lang }
- * Rejects with error.message 'not_found' | 'too_many' | 'locked' (error.info.max = allowed people).
+ * Rejects with error.message 'not_found' | 'too_many' | 'locked' | 'final' | 'closed' (error.info.max = allowed people).
  */
 export async function submitRsvp(p) {
   if (DEMO) {
@@ -54,7 +54,7 @@ export async function submitRsvp(p) {
     const row = { ...p, name: g.family, at: new Date().toISOString(), table: i >= 0 ? d.rsvps[i].table : '' };
     if (i >= 0) d.rsvps[i] = row; else d.rsvps.push(row);
     saveDemo(d);
-    return delay({ ok: true, family: g.family });
+    return delay({ ok: true, family: p.k ? g.family : '' });
   }
   return post({ action: 'rsvp', ...p });
 }
@@ -74,11 +74,14 @@ export async function shrinkImage(file, max = 1600, quality = 0.82) {
   return c.toDataURL('image/jpeg', quality);
 }
 
-/** Sends one photo to the couple's Google Drive folder. Resolves to { ok, folder } (the folder's share link). */
-export async function uploadPhoto(file, name = '') {
+/** Sends one photo to the family's private Drive folder. Only numbers on the guest list are accepted. */
+export async function uploadPhoto(file, { name = '', phone = '', lang = 'en' } = {}) {
   const data = await shrinkImage(file);
-  if (DEMO) { const d = demo(); d.photos += 1; saveDemo(d); return delay({ ok: true }, 700); }
-  return post({ action: 'upload', name, data });
+  if (DEMO) {
+    if (digits(phone).endsWith('0000')) { const e = new Error('not_found'); e.info = { error: 'not_found' }; throw e; }
+    const d = demo(); d.photos += 1; saveDemo(d); return delay({ ok: true }, 700);
+  }
+  return post({ action: 'upload', name, phone, lang, data });
 }
 
 /** Table finder: [{ name, people, table }] — only the family's own table, never their table-mates. */

@@ -36,6 +36,15 @@ export default function Invitation() {
     return () => { document.body.style.overflow = ''; };
   }, [opened]);
 
+  // Reminder links end in #rsvp or #photos: once the envelope is open, go straight to that section.
+  useEffect(() => {
+    if (!opened) return undefined;
+    const id = window.location.hash.slice(1);
+    if (!SECTIONS.includes(id)) return undefined;
+    const t = setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400);
+    return () => clearTimeout(t);
+  }, [opened]);
+
   return (
     <div className={`inv ${opened ? 'is-opened' : ''}`}>
       {!opened && <Envelope onOpenStart={handleOpen} onDone={() => setOpened(true)} />}

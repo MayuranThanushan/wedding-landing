@@ -109,6 +109,9 @@ export const mainEventId = 'reception-colombo';
 
 // Shown on the RSVP form; set to null to hide.
 export const rsvpBy = '2027-01-20'; // shown as a polite "kindly reply by"; replies are still accepted after it
+// Keep in step with FINAL_COUNT_FROM / REPLIES_CLOSE_ON in google/Code.gs (Sri Lanka dates):
+export const finalCountFrom = '2027-02-17'; // from here online replies can only reduce or cancel
+export const repliesCloseOn = '2027-02-20'; // from here the online form is closed ("please call us")
 
 // Shown in the contact section and on the RSVP. Fill in the real numbers before sending invites.
 export const contacts = [
@@ -122,6 +125,7 @@ export const music = '/assets/music/gowri-kalyanam.mp3'; // festive wedding song
 export const eventById = Object.fromEntries(events.map((e) => [e.id, e]));
 
 
-// Google Drive folder where guest photos are saved (the 'Photos folder' link in the Sheet's Summary tab).
-// Shown as a 'View all photos' button; leave empty to hide it.
-export const photosFolderUrl = import.meta.env.VITE_PHOTOS_URL || '';
+// Guest photo uploads (Sri Lanka dates; keep in step with PHOTOS_FROM / PHOTOS_UNTIL in google/Code.gs).
+// Photos go to a PRIVATE Drive folder; the site never links to it.
+export const photosFrom = '2027-02-20';
+export const photosUntil = '2027-03-31';

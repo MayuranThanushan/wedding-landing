@@ -1,4 +1,4 @@
-/* Photo sharing: one big button, uploads go to Google Drive */
+/* Photo sharing: one big button, uploads go to the family's private Google Drive folder */
 .ph-card { max-width: 480px; margin: 0 auto; display: grid; gap: 14px; justify-items: stretch; text-align: center; }
 .ph-name { width: 100%; padding: 16px; border-radius: 14px; border: 2px solid #ead9e1; background: #fff; font-size: 18px; text-align: center; color: var(--ink); }
 .ph-name:focus { outline: none; border-color: var(--pink); }
@@ -8,7 +8,7 @@
 .ph-bar span { display: block; height: 100%; background: var(--pink); transition: width .3s; }
 .ph-ok { font-weight: 600; color: #2e7d32 !important; }
 .ph-bad { color: #9b1030 !important; }
-.ph-view { justify-self: center; padding: 10px 4px; color: var(--pink-deep); font-size: 1.05rem; text-decoration: underline; text-underline-offset: 4px; }
-.ph-after { display: grid; gap: 6px; justify-items: center; animation: rise .6s ease both; }
-.ph-open { min-height: 56px; width: 100%; font-size: 1rem !important; }
-.ph-after small { font-size: .85rem; color: var(--muted); }
+.ph-note { margin: 0; padding: 18px; border-radius: 14px; background: #fff; border: 1px solid #ead9e1; font-size: 1.05rem; line-height: 1.55; color: var(--ink); }
+.ph-private { margin: -4px 0 0; font-size: .9rem; line-height: 1.5; color: var(--muted); }
+.ph-phone { text-align: left; }
+.ph-label { margin: 0 0 -6px; text-align: left; font-size: .95rem; color: var(--muted); }

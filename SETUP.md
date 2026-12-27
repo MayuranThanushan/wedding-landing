@@ -7,9 +7,9 @@ The website needs **no server and no database**. One Google account does everyth
 | Guest list, seats per family, who was sent the invite, who replied | A **Google Sheet** (**Guests** tab): open it any time, or download it as Excel |
 | RSVP replies (people, veg / non-veg)              | Written onto the family's row in **Guests**                   |
 | Tables and free seats                             | The **Tables** tab                                            |
-| One reminder email to guests (Thu 18 Feb)         | Sent automatically by the Sheet, from **mayuranthanushan@gmail.com** |
+| Three reminders to guests (16 Jan, 17 Feb, 21 Feb) | WhatsApp: tap-to-send links in the Sheet. Email: sent automatically from **mayuranthanushan@gmail.com** |
 | One summary email to you each evening             | Sent automatically by the Sheet                               |
-| Guests' photos                                    | A **Google Drive folder**                                     |
+| Guests' photos                                    | A **private** Google Drive folder (one subfolder per family) and the **Photos** tab |
 
 You do **not** need a Gmail app password. The Sheet sends emails as your Google account.
 
@@ -58,7 +58,7 @@ Do these in order. Until step 5 the live site keeps working exactly as it does n
    - "Unsafe" only means Google hasn't reviewed this small script. It is yours and only touches this Sheet, your Drive folder and your Gmail.
 3. When it finishes:
    - **Sheet:** has **Guests**, **Tables**, **Unmatched** and **Summary** tabs, and a **Reception** menu (reload the Sheet once to see it).
-   - **Drive:** has a folder **Rohit & Gayathiri – Reception photos**. Its link is in **Summary → Photos folder**.
+   - **Drive:** has a **private** folder **Rohit & Gayathiri – Reception photos**. Its link is in **Summary → Photos folder** (only you can open it).
    - **Email:** each evening around 8 PM you'll get one summary email listing new replies, changes and unknown numbers. It goes to the Google account you ran setup with, and only on days with something new.
 
 ## 2b. Fill in the guest list and tables
@@ -75,7 +75,7 @@ Only families on the **Guests** list can RSVP. The website finds them by phone n
 | **Table**  | Optional now, or later. Pick from the dropdown.                                                                                                    |
 | **Notes**  | Anything for yourself.                                                                                                                             |
 
-The other columns fill themselves: **Send invite** (a WhatsApp link), **Status**, and everything from **Coming** onwards (the reply). If a family answers by phone call, type `Yes` / `No`, **People**, **Veg** and **Non-veg** yourself.
+The other columns fill themselves: **WhatsApp** (a tap-to-send link for the invite, then each reminder; see section 8), **Status**, and everything from **Coming** onwards (the reply). The three **WA …** boxes at the end are yours to tick after sending each WhatsApp reminder. If a family answers by phone call, type `Yes` / `No`, **People**, **Veg** and **Non-veg** yourself.
 
 **Tables tab:** setup adds tables 1–20 with 10 seats each. Change them to your real tables. You can use names like `Head table` too. **Used** counts confirmed people, plus the full seats of families who haven't replied yet (their seats are held). **Free** turns red if a table goes over.
 
@@ -100,7 +100,6 @@ In Vercel, open the project, then **Settings → Environment Variables**. Add th
 | Name                   | Value                                                                                                                                                                                      |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `VITE_APPS_SCRIPT_URL` | the Web app URL from step 3                                                                                                                                                                |
-| `VITE_PHOTOS_URL`      | the Drive folder link from **Summary → Photos folder**. _Optional:_ after a guest uploads, the site shows "See everyone's photos" using the link the script sends back, even without this. |
 | `VITE_SITE_URL`        | `https://rohit-gayathiri.vercel.app` (or your own domain)                                                                                                                                  |
 
 Then go to **Deployments → ⋯ → Redeploy**.
@@ -115,9 +114,9 @@ Then go to **Deployments → ⋯ → Redeploy**.
 3. On the site, RSVP with your number. It should greet **Test Family** and offer 1–3 people. Choose **Yes → 3 people → Some of each → 2 vegetarian**.
 4. Check the row: **Status** turns green **Coming** and the reply columns are filled. Use **Reception → Email me today's summary now** to see the summary email.
 5. RSVP once more with a number that's not on the list. The site shows "We couldn't find this number" with your call buttons, and the number appears in the **Unmatched** tab.
-6. In **Treasured moments**, add one photo. It appears in the Drive folder within a few seconds, and a **See everyone's photos** button appears that opens the folder.
+6. **Treasured moments** (photo sharing) only opens on the reception day, so before then it shows "You can share your photos here from the day of the reception". To test it early, set `PHOTOS_FROM` in Code.gs and `photosFrom` in `src/config/wedding.js` to today, upload one photo with a number from your guest list, check it lands in that family's subfolder and the **Photos** tab, then set both dates back.
 7. In the Sheet, pick table `1` in that row's **Table** column. Open `…/tables` on the site, type the test name, and you should see Table 1.
-8. In Apps Script, run **testReminder**. It sends one sample reminder (Thanushan & Family, 3 guests, table 5) to mayuranthanushan@gmail.com. **testReminderOnePerson** shows the wording for a single guest. Then run **checkReminders**. It sends nothing. Under **Execution log** it shows which account sends, whether the daily trigger is on, how many days are left, your remaining Gmail quota, and how many guests will get the reminder.
+8. In Apps Script, run **testReminder**. It sends one sample reminder (Thanushan & Family, 3 guests, table 5) to mayuranthanushan@gmail.com. **testReminderOnePerson** shows the wording for a single guest, and **testThankYou** sends the thank-you. **previewWhatsApp** writes all four WhatsApp messages to the Execution log (nothing is sent). Then run **checkReminders**. It sends nothing. Under **Execution log** it shows which account sends, whether the daily trigger is on, how many days are left, your remaining Gmail quota, and how many families each reminder still has to reach.
 9. Delete the test row and the Unmatched row.
 
 ## 6. Send the invitations (WhatsApp, from the Sheet)
@@ -126,7 +125,7 @@ Then go to **Deployments → ⋯ → Redeploy**.
 2. Press send, then tick that row's **Sent** box. **Status** goes from red **Not sent** to amber **Sent – no reply**, then green **Coming** or grey **Not coming** when they answer.
 3. Filter or sort by **Status** to see who still needs the invite and who to follow up. **Summary** shows the counts.
 
-If you change a family's name, phone or seats, the link updates by itself. **Reception → Refresh WhatsApp invite links** rebuilds them all.
+If you change a family's name, phone or seats, the link updates by itself. **Reception → Refresh WhatsApp links** rebuilds them all.
 
 The general link `https://rohit-gayathiri.vercel.app` (and the card's QR) still works: guests type their phone number, and only numbers on the list can reply.
 
@@ -134,10 +133,14 @@ The general link `https://rohit-gayathiri.vercel.app` (and the card's QR) still 
 
 - **Seats:** they can choose up to their seats. A "Need more seats? Please call us" note is shown under the choice.
 - **From 30 January 2027:** families who already replied can reduce or cancel, but not add people (they're asked to call you). Families who haven't replied can still reply for their full seats, because their seats were held for them. The date is `LOCK_INCREASES_FROM` at the top of Code.gs.
+- **From 17 February 2027 (final count for the caterer):** online replies can only reduce or cancel. Families who never replied can only answer "Not coming"; to come, they call you. Families marked "Not coming" can't switch online.
+- **From 20 February 2027 (the reception day):** the online form is closed and shows "please call us" with your numbers. Change a reply by hand in the Sheet if someone calls.
+- These dates are `FINAL_COUNT_FROM` and `REPLIES_CLOSE_ON` in Code.gs, and `finalCountFrom` / `repliesCloseOn` in `src/config/wedding.js`. Keep both places the same.
 - **Phone number is checked:** guests pick their country code (Sri Lanka is the default; pasting `+91 …` switches it by itself), and the number must fit that country's format. Junk like `1111111111` or `1234567890` is refused. The Sheet checks it again.
 - **Email is optional but checked:** it must look like `name@gmail.com`, and typos like `gmial.com` get a "Did you mean…?" fix. If a bad email still reaches the Sheet, the reply is saved without it.
 - **Matched by phone number only:** if the number is in a family's **Phone** cell, that family's form opens. Names are never checked, because people spell them in too many ways.
-- **The invite link opens the form directly:** the WhatsApp link carries the family's number (`/?p=0771234567`), so tapping it shows "Welcome, Kumar Family!" straight away, with nothing to type. Guests who open the plain site address type their number instead.
+- **The invite link opens the form directly:** the WhatsApp link carries the family's number and a secret code (`/?p=0771234567&k=…`), so tapping it shows "Welcome, Kumar Family!" straight away, with nothing to type.
+- **The family name is shown only with that code.** Someone who types a number on the site sees "We found your invitation!" instead, so guessing numbers doesn't reveal who is invited or their email. The code is made from the number and a random secret stored in the script (`INVITE_SECRET` in Project Settings → Script properties). Never change or delete it: that would make every link sent so far show the plain greeting. Links you sent before this change have no code, so those families see the plain greeting until they get a reminder link.
 - **If the number isn't on the list:** the guest sees "please contact us" with the parents' call and WhatsApp buttons.
 - **What you see:** the attempt appears in **Unmatched** and in the evening email, with the reply they tried to send. Call them, then add the number to that family's **Phone** cell (after a comma).
 
@@ -160,12 +163,37 @@ Replies show up in the Sheet as they come in. **File → Download → Microsoft 
    - Searching needs **5 or more letters** to match part of a name. **3–4 letters** only find an exact whole word (`Rao`), so a short guess like `kum` lists nobody.
    - Phone numbers work from 6 digits, in any form (`077 123`, `0771234567`, `+94 77…`).
 3. **Caterer:** **Summary** shows total guests and the vegetarian and non-vegetarian counts.
-4. **Reminder email:** one email per guest, from mayuranthanushan@gmail.com (shown as "Mr. & Mrs. Mayuran").
-   - **When:** about 9 AM (Colombo time) on **Thursday 18 February**. Families who reply after that get it on Friday 19 February. Nothing goes out earlier, or on the day itself.
-   - **Who:** families marked **Coming = Yes** with a valid email. The date it went is written in **Reminder sent**, so nobody gets it twice.
+4. **Reminders.** There are three, and each goes by **WhatsApp** (you tap to send) and, where the guest gave one, by **email** (automatic):
+
+   | | When | Who | WhatsApp | Email |
+   | --- | --- | --- | --- | --- |
+   | **1. Please reply** | from Sat **16 Jan** | invite sent (**Sent** ticked), no reply yet | ✓ | – (they haven't given an email yet) |
+   | **2. See you Saturday** | from Wed **17 Feb** | **Coming = Yes** | ✓ | ✓ 17 Feb, ~9 AM (late replies until Fri 19 Feb) |
+   | **3. Thank you + photos** | from Sun **21 Feb** | **Coming = Yes** | ✓ | ✓ 21 Feb, ~9 AM |
+
+   **Sending on WhatsApp:**
+   - The **WhatsApp** column always shows what's due for each family: **Invite ↗**, **Reply reminder ↗**, **Event reminder ↗** or **Thank-you ↗**. It switches by itself on those dates.
+   - Tap the link: WhatsApp opens with the message already typed, sent from your own number. Press Send, then tick that family's **WA reply reminder** / **WA event reminder** / **WA thank-you** box. The link disappears, so whatever is still showing is what's left to send.
+   - Families whose invite isn't sent yet keep showing **Invite ↗** until **Sent** is ticked (until 20 Feb).
+   - To send a reminder early, or to see the messages: **Reception → WhatsApp column shows… → 1 / 2 / 3**. Choose **By date (normal)** afterwards.
+   - The links include the family's number and open their RSVP form directly. Reminders 1 and 2 jump straight to the form; reminder 2 asks them to mark "Not coming" if their plans have changed. The thank-you opens the photo upload.
+   - The messages have no emojis, because WhatsApp links break them.
+   - Why tap-to-send and not fully automatic: automatic WhatsApp sending needs Meta's paid WhatsApp Business API with a separate business number and pre-approved messages, and the messages wouldn't come from your number. Unofficial "auto-send" tools can get your number banned.
+
+   **Emails:**
+   - Sent from mayuranthanushan@gmail.com (shown as "Mr. & Mrs. Mayuran"). The dates they went are written in **Reminder email** and **Thank-you email**, so nobody gets one twice.
    - **Greeting:** one guest is greeted by name ("Dear Thanushan", from the **Family** cell). Several guests are greeted as a family ("Dear Thanushan & Family", "Dear Kumar Family").
-   - **What it contains:** the date, time (followed by dinner), venue, their headcount and food choices, their table (or "scan the QR code at the entrance"), Directions and Invitation buttons, your phone numbers in case plans change, and the no-boxed-gifts note.
-   - **Limits:** Gmail allows about 100 emails a day; any extra go the next morning. For guests without email, filter **Status = Coming** and send a WhatsApp reminder.
+   - **Reminder 2** has the date, time, venue, their headcount and food choices, their table (or "scan the QR code at the entrance"), **Get directions** and **Update my reply** buttons, how to mark "Not coming", your phone numbers, and the no-boxed-gifts note.
+   - **Reminder 3** thanks them and has an **Upload photos** button. Because it goes to everyone who said they were coming, the wording also suits anyone who couldn't make it in the end.
+   - **Limits:** Gmail allows about 100 emails a day; any extra go the next morning.
+   - **Check at any time:** **Reception → Check reminders** shows how many families each reminder still has to reach. It sends nothing.
+
+5. **Guest photos** are private:
+   - Only you can open the Drive folder. Guests never see each other's photos, and the site never links to the folder. To share an album, make a separate folder of the photos you choose and share that one.
+   - Uploads are accepted only from **20 February to 31 March 2027**, only from phone numbers on the guest list (filled in for them from their RSVP or invite link), up to 150 photos per family, and only real image files.
+   - Each family's photos go into their own subfolder, and every photo is listed in the **Photos** tab (time, family, number, name, link). If someone uploads something by mistake, delete it from their subfolder.
+   - Photos are resized on the guest's phone before sending, which also removes the location data stored in them.
+   - **Reception → Make the photos folder private** turns off any "anyone with the link" sharing on the folder and every photo in it. People you added by name in Drive's **Share** box keep access, so check that list too.
 
 ---
 
@@ -177,12 +205,12 @@ Replies show up in the Sheet as they come in. **File → Download → Microsoft 
 | Reply isn't saved in the Sheet | Run **setup** again, then redeploy the web app as a **New version** (step 3 note).                                             |
 | "We couldn't find this number" for an invited family | Find their attempt in **Unmatched**, then add that number to the family's **Phone** cell, after a comma. |
 | A family needs more seats     | Change their **Seats**. They can then reply again with the higher number (even after 30 January).                            |
-| Photos don't arrive           | Check that **Summary → Photos folder** has a link. Very large videos aren't supported; photos only.                            |
-| Reminders didn't send         | In Apps Script, open **Triggers** (⏰ icon) and check there's a daily `sendReminders` trigger. Running **setup** recreates it. Run **checkReminders** and read the Execution log. |
+| Photos don't arrive           | Check the dates (`PHOTOS_FROM` / `PHOTOS_UNTIL`), that the guest used a number from the guest list (failed tries are in **Unmatched**), and that **Summary → Photos folder** has a link. Photos only, no videos; 150 per family (`PHOTO_LIMIT`). |
+| Reminder emails didn't send   | In Apps Script, open **Triggers** (⏰ icon) and check there's a daily `sendReminders` trigger. Running **setup** recreates it. Run **checkReminders** and read the Execution log. |
 | The same family replied twice | All numbers in a family's **Phone** cell lead to the same row, so a second reply updates it.                                   |
 | Upgrading from the old **RSVPs** tab | It's no longer used. Copy those families into **Guests** (with Seats), then delete the old tab.                       |
 
 ### Known limitations
 
-- **Someone answering for another family:** anyone who knows (or is forwarded) a family's invite link or phone number can open that family's form, see the family name and change the reply. Seats can never go above what you set. Watch the evening email for unexpected changes.
+- **Someone answering for another family:** anyone who knows a family's phone number can open that family's form and change the reply, but without the code from the family's own link they don't see the family name or email. A forwarded invite link includes the code. Seats can never go above what you set, and nothing can change after the final-count date except reducing or cancelling. Watch the evening email for unexpected changes.
 - **Table finder:** anyone at the venue who knows a family's surname (5+ letters, or the exact short name) or phone number can see that family's table. Other families at the table are never shown.

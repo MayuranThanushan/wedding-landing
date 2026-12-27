@@ -4,7 +4,8 @@
  * One Google Sheet is the whole "admin":
  *   Guests    – YOU list every invited family (name, phone number(s), seats). The website finds the
  *               family by phone number, caps the reply at their seats and writes the answer on their row.
- *               Each row has a "Send invite" WhatsApp link and a colour-coded Status.
+ *               Each row has a WhatsApp link (invite, then each reminder when it is due) and a
+ *               colour-coded Status.
  *   Tables    – your tables and seats; Used / Free update live. Assigning a family to a table that
  *               has no room is undone with a message.
  *   Unmatched – replies whose phone number isn't on the guest list (with what they tried to send, so
@@ -40,13 +41,28 @@ var EVENT = {
   ],
   replyBy: "20th January 2027",
 };
+var FINAL_COUNT_FROM = "2027-02-17"; // final numbers to the caterer: from this date online replies can only reduce or cancel (no new "coming")
+var REPLIES_CLOSE_ON = "2027-02-20"; // the reception day: from this date the online form is closed ("please call us")
 var LOCK_INCREASES_FROM = "2027-01-30"; // from this Sri Lanka date, families who already replied can't add people (they can still reduce or cancel)
 var DEFAULT_SEATS = 2; // used when a family's Seats cell is left empty
-var REMIND_FROM_DAYS = 2; // ONE reminder email: 2 days before (Thu 18 Feb, ~9 AM) …
-var REMIND_UNTIL_DAYS = 1; // … and families who reply later get it 1 day before (Fri 19 Feb). Nothing after that.
+// Three reminders (WhatsApp tap-to-send links in the Sheet; emails go automatically at ~9 AM):
+//   1. Reply reminder – families who haven't replied yet. WhatsApp only, from this date:
+var WA_REPLY_FROM = "2027-01-16";
+//   2. Event reminder – families coming. WhatsApp link from this date; email 3 days before (Wed 17 Feb),
+//      and families who reply later still get it up to 1 day before (Fri 19 Feb):
+var WA_EVENT_FROM = "2027-02-17";
+var REMIND_FROM_DAYS = 3;
+var REMIND_UNTIL_DAYS = 1;
+//   3. Thank-you + photo upload – families who said they were coming. WhatsApp link and email from:
+var WA_THANKS_FROM = "2027-02-21"; // email goes the day after (Sun 21 Feb), or up to 3 days later if missed
 var SENDER_EMAIL = "mayuranthanushan@gmail.com"; // the Google account this script must run as; emails go out from it
 var SENDER_NAME = "Mr. & Mrs. Mayuran";
 var DIGEST_HOUR = 20; // your daily summary email, ~8 PM
+// Guest photos: PRIVATE Drive folder (only you, plus anyone you share it with yourself). Uploads are accepted
+// only from numbers on the guest list, only between these Sri Lanka dates, up to PHOTO_LIMIT per family.
+var PHOTOS_FROM = "2027-02-20"; // the day of the reception
+var PHOTOS_UNTIL = "2027-03-31";
+var PHOTO_LIMIT = 150;
 var NO_GIFTS =
   "Your blessings are the greatest gift to us; we kindly request no boxed gifts.";
 
@@ -56,7 +72,7 @@ var HEADERS = [
   "Phone", // you: one or more numbers, separated by commas (e.g. "077 123 4567, 071 765 4321")
   "Seats", // you: how many people this family is invited as
   "Sent", // you: tick after sending the invite
-  "Send invite", // automatic: WhatsApp link with a personal message
+  "WhatsApp", // automatic: tap to send the invite, or the reminder that is due (message filled in)
   "Status", // automatic
   "Table", // you: pick from the dropdown
   "Notes", // you
@@ -69,9 +85,14 @@ var HEADERS = [
   "Replied from",
   "First reply",
   "Updated",
-  "Reminder sent", // date the reminder email went
-  "Replied as", // the name the guest typed (used to greet one-person replies)
+  "Reminder email", // date the event-reminder email went
+  "Replied as", // the name the guest typed (if any)
+  "Thank-you email", // date the thank-you email went
+  "WA reply reminder", // you: tick after sending reminder 1 on WhatsApp
+  "WA event reminder", // you: tick after sending reminder 2 on WhatsApp
+  "WA thank-you", // you: tick after sending the thank-you on WhatsApp
 ];
+var WA_TICKS = ["WA reply reminder", "WA event reminder", "WA thank-you"];
 var COL = {};
 HEADERS.forEach(function (h, i) {
   COL[h] = i + 1;
@@ -121,6 +142,9 @@ function setup() {
   var rows = Math.max(sh.getMaxRows() - 1, 1);
   sh.getRange(2, COL.Phone, rows, 1).setNumberFormat("@"); // keep the leading 0 of phone numbers
   sh.getRange(2, COL.Sent, Math.min(rows, 999), 1).insertCheckboxes();
+  WA_TICKS.forEach(function (h) {
+    sh.getRange(2, COL[h], Math.min(rows, 999), 1).insertCheckboxes();
+  });
   sh.getRange(2, COL.Coming, rows, 1).setDataValidation(
     SpreadsheetApp.newDataValidation()
       .requireValueInList(["Yes", "No"], true)
@@ -149,7 +173,7 @@ function setup() {
   sh.getProtections(SpreadsheetApp.ProtectionType.RANGE).forEach(function (p) {
     if (p.getDescription() === "automatic") p.remove();
   });
-  sh.getRange(1, COL["Send invite"], sh.getMaxRows(), 2)
+  sh.getRange(1, COL.WhatsApp, sh.getMaxRows(), 2)
     .protect()
     .setDescription("automatic")
     .setWarningOnly(true);
@@ -247,8 +271,9 @@ function setup() {
     folder = DriveApp.createFolder("Rohit & Gayathiri – Reception photos");
     props.setProperty("FOLDER_ID", folder.getId());
   }
-  folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  makePrivate_(folder); // guests' photos are never public
   sum.getRange(lines.length, 2).setValue(folder.getUrl());
+  photoLog_();
 
   // Daily triggers: guest reminders ~9 AM, your summary email ~8 PM
   ScriptApp.getProjectTriggers().forEach(function (t) {
@@ -272,10 +297,19 @@ function setup() {
 
 /** Adds a "Reception" menu to the Sheet. */
 function onOpen() {
-  SpreadsheetApp.getUi()
-    .createMenu("Reception")
-    .addItem("Refresh WhatsApp invite links", "refreshInviteLinks")
+  var ui = SpreadsheetApp.getUi();
+  ui.createMenu("Reception")
+    .addItem("Refresh WhatsApp links", "refreshInviteLinks")
+    .addSubMenu(
+      ui.createMenu("WhatsApp column shows…")
+        .addItem("By date (normal)", "waByDate")
+        .addItem("Invites", "waShowInvite")
+        .addItem("1. Reply reminders (from 16 Jan)", "waShowReply")
+        .addItem("2. Event reminders (from 17 Feb)", "waShowEvent")
+        .addItem("3. Thank-you messages (from 21 Feb)", "waShowThanks"),
+    )
     .addItem("Email me today's summary now", "sendDigestNow")
+    .addItem("Make the photos folder private", "lockPhotos")
     .addItem("Check reminders (sends nothing)", "checkReminders")
     .addItem("Copy replies from the old RSVPs tab", "importOldRsvps")
     .addToUi();
@@ -285,7 +319,7 @@ function onOpen() {
 function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.action === "table") return json_(findTable_(p.q));
-  return json_({ ok: true, photos: folderUrl_() });
+  return json_({ ok: true }); // (the photos folder link is never given out)
 }
 
 function doPost(e) {
@@ -295,12 +329,19 @@ function doPost(e) {
   } catch (err) {
     return json_({ ok: false, error: "bad_request" });
   }
+  if (body.action === "upload") {
+    // photos don't take the lock: a guest uploading 30 photos at the reception mustn't hold up anyone else
+    try {
+      return json_(savePhoto_(body));
+    } catch (err) {
+      return json_({ ok: false, error: String((err && err.message) || err) });
+    }
+  }
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return json_({ ok: false, error: "busy" });
   try {
     if (body.action === "lookup") return json_(lookup_(body));
     if (body.action === "rsvp") return json_(saveRsvp_(body));
-    if (body.action === "upload") return json_(savePhoto_(body));
     if (body.action === "table") return json_(findTable_(body.q));
     return json_({ ok: false, error: "unknown_action" });
   } catch (err) {
@@ -346,6 +387,12 @@ function isLocked_() {
     LOCK_INCREASES_FROM
   );
 }
+function isFinal_() {
+  return colomboToday_() >= FINAL_COUNT_FROM;
+}
+function repliesClosed_() {
+  return colomboToday_() >= REPLIES_CLOSE_ON;
+}
 /** The most people this family may reply with right now. */
 function maxPeople_(r, locked) {
   var seats = seatsOf_(r);
@@ -354,7 +401,27 @@ function maxPeople_(r, locked) {
   if (coming === "Yes")
     return Math.min(seats, parseInt(r[COL.People - 1], 10) || seats);
   if (coming === "No") return 0; // after the lock date, changing "No" to "Yes" needs a call
+  if (isFinal_()) return 0; // final count sent: a family that never replied can only say "No" online
   return seats; // never replied: their seats were held for them, so they can still reply in full
+}
+/**
+ * The secret code in each family's personal link (?p=…&k=…). Only a request carrying the right code is
+ * told the family's name, so guessing phone numbers on the site reveals nothing. Made from the number and
+ * a random secret kept in this script (INVITE_SECRET).
+ */
+function inviteKey_(phone) {
+  var key = digits_(firstPhone_(phone)).slice(-9);
+  if (key.length < 8) return "";
+  var props = PropertiesService.getScriptProperties();
+  var secret = props.getProperty("INVITE_SECRET");
+  if (!secret) {
+    secret = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty("INVITE_SECRET", secret);
+  }
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(key, secret)).replace(/[=_-]/g, "").slice(0, 10);
+}
+function keyOk_(phone, k) {
+  return !!k && String(k) === inviteKey_(phone);
 }
 /** Seats a family takes at their table: confirmed people, or their full allowance until they reply. */
 function seatsNeeded_(r) {
@@ -416,28 +483,31 @@ function matchGuest_(sh, phone, name, lang, tried) {
 
 /** Step 1 of the RSVP: find the family by phone number (the personal invite link fills it in). */
 function lookup_(b) {
+  if (repliesClosed_()) return { ok: false, error: "closed" };
   var phone = normPhone_(b.phone);
   var name = clean_(b.name, 80);
   if (!phone) return { ok: false, error: "phone" };
   var g = matchGuest_(sheet_(), phone, name, clean_(b.lang, 5), "(only looked up)");
   if (!g) return { ok: true, found: false };
+  var mine = keyOk_(phone, b.k); // opened from their own invite link
   var r = g.r;
   var locked = isLocked_();
   var coming = r[COL.Coming - 1];
   return {
     ok: true,
     found: true,
-    family: String(r[COL.Family - 1]),
+    family: mine ? displayFamily_(r[COL.Family - 1]) : "", // the name only for their own link
     seats: seatsOf_(r),
     max: maxPeople_(r, locked),
     locked: locked,
+    final: isFinal_(),
     reply:
       coming === "Yes" || coming === "No"
         ? {
             coming: coming === "Yes",
             people: parseInt(r[COL.People - 1], 10) || 0,
             veg: parseInt(r[COL.Veg - 1], 10) || 0,
-            email: String(r[COL.Email - 1] || ""),
+            email: mine ? String(r[COL.Email - 1] || "") : "", // never shown to a guessed number
           }
         : null,
   };
@@ -449,6 +519,7 @@ function lookup_(b) {
  * guest's phone during the switch-over still works, or lands in Unmatched with the full reply.
  */
 function saveRsvp_(b) {
+  if (repliesClosed_()) return { ok: false, error: "closed" };
   var phone = normPhone_(b.phone);
   var name = clean_(b.name, 80);
   if (!phone) return { ok: false, error: "phone" };
@@ -463,7 +534,7 @@ function saveRsvp_(b) {
   if (!g) return { ok: false, error: "not_found" };
   var max = maxPeople_(g.r, isLocked_());
   if (coming && people > max)
-    return { ok: false, error: isLocked_() && max < seatsOf_(g.r) ? "locked" : "too_many", max: max };
+    return { ok: false, error: isFinal_() ? "final" : isLocked_() && max < seatsOf_(g.r) ? "locked" : "too_many", max: max };
   var now = new Date();
   var first = g.r[COL["First reply"] - 1] || now;
   sh.getRange(g.row, COL.Coming, 1, REPLY_COLS).setValues([
@@ -472,7 +543,7 @@ function saveRsvp_(b) {
       people,
       veg,
       people - veg,
-      email,
+      email || String(g.r[COL.Email - 1] || ""), // left empty (or mistyped): keep the email we already have
       clean_(b.lang, 5),
       phone,
       first,
@@ -480,7 +551,8 @@ function saveRsvp_(b) {
     ],
   ]);
   if (name) sh.getRange(g.row, COL["Replied as"]).setValue(name);
-  return { ok: true, family: String(g.r[COL.Family - 1]), emailDropped: !!b.email && !email };
+  setInviteLink_(sh, g.row, sh.getRange(g.row, 1, 1, HEADERS.length).getValues()[0]); // e.g. the reply reminder is no longer due
+  return { ok: true, family: keyOk_(phone, b.k) ? displayFamily_(g.r[COL.Family - 1]) : "", emailDropped: !!b.email && !email };
 }
 
 /** One row per phone + name; repeats just count up and keep the latest reply they tried. */
@@ -554,7 +626,7 @@ function importOldRsvps() {
         updated++;
       } else {
         var row = firstEmptyRow_(sh);
-        // written in pieces so the automatic Send invite / Status columns are left alone
+        // written in pieces so the automatic WhatsApp / Status columns are left alone
         sh.getRange(row, COL.Family, 1, 4).setValues([[name || phone, phone, coming === "Yes" ? Math.max(people, 1) : "", true]]);
         sh.getRange(row, COL.Table, 1, 2).setValues([[at(o, "Table"), "Imported from RSVPs – check seats" + (at(o, "Note") ? " · " + at(o, "Note") : "")]]);
         sh.getRange(row, COL.Coming, 1, REPLY_COLS).setValues([reply]);
@@ -578,59 +650,160 @@ function firstEmptyRow_(sh) {
   return sh.getMaxRows();
 }
 
-// ------------------------------------------------------------------ WhatsApp invite links
+// ------------------------------------------------------------------ WhatsApp: invite + 3 reminders (tap to send)
+/**
+ * Each row's WhatsApp cell is a link that opens WhatsApp with the right message already typed, to send
+ * from your own phone. It shows what is due for that family today:
+ *   until 15 Jan          – "Invite"              (every family; for re-sending too)
+ *   from WA_REPLY_FROM    – "Reply reminder"      (invite sent, no reply yet, "WA reply reminder" not ticked)
+ *   from WA_EVENT_FROM    – "Event reminder"      (Coming = Yes, "WA event reminder" not ticked)
+ *   from WA_THANKS_FROM   – "Thank-you"           (Coming = Yes, "WA thank-you" not ticked)
+ * While a reminder is on, families whose invite isn't sent yet still show "Invite". An empty cell means
+ * nothing is due. Tick the WA column after sending and the row clears. The links refresh every morning,
+ * when you edit a row, and when a family replies. (No emojis: they don't survive WhatsApp links.)
+ */
+var INVITE_LINK_WITH_PHONE = true; // links carry the family's number (?p=…) so their RSVP form opens directly
+
 /** The number in wa.me format: first number in the cell, local 0 → 94 (Sri Lanka). */
 function waNumber_(cell) {
-  var d = digits_(String(cell || "").split(/[,;\/|]|\bor\b/i)[0]);
+  var d = digits_(firstPhone_(cell));
   if (d.length === 9) return "94" + d; // the Sheet dropped the leading 0
   if (d.charAt(0) === "0") return "94" + d.slice(1);
   return d;
 }
-/**
- * The WhatsApp invitation (your wording). The link carries the family's number (?p=…) so the RSVP form
- * opens with it already filled in; set INVITE_LINK_WITH_PHONE to false for the plain site address.
- */
-var INVITE_LINK_WITH_PHONE = true;
+function firstPhone_(cell) {
+  return String(cell || "").split(/[,;\/|]|\bor\b/i)[0];
+}
+/** The family's own invitation link; hash "rsvp" / "photos" jumps to that part of the page. */
+function personalLink_(phoneCell, hash) {
+  var local = digits_(firstPhone_(phoneCell));
+  var q = INVITE_LINK_WITH_PHONE && local ? "?p=" + local + "&k=" + inviteKey_(phoneCell) : "";
+  return EVENT.siteUrl + "/" + q + (hash ? "#" + hash : "");
+}
+function colomboToday_() {
+  return Utilities.formatDate(new Date(), "Asia/Colombo", "yyyy-MM-dd");
+}
+/** Which reminder is on today: "", "reply", "event" or "thanks" (the menu can force one for testing). */
+function waStage_() {
+  var forced = PropertiesService.getScriptProperties().getProperty("WA_STAGE");
+  if (forced) return forced === "invite" ? "" : forced;
+  var d = colomboToday_();
+  if (d >= WA_THANKS_FROM) return "thanks";
+  if (d >= WA_EVENT_FROM) return "event";
+  if (d >= WA_REPLY_FROM) return "reply";
+  return "";
+}
+
 function inviteMessage_(family, seats, phoneCell) {
-  var many = seats > 1;
-  var local = digits_(String(phoneCell || "").split(/[,;\/|]|\bor\b/i)[0]);
-  var link = INVITE_LINK_WITH_PHONE && local ? EVENT.siteUrl + "/?p=" + local : EVENT.siteUrl;
   return (
     "Dear " + greeting_(family, seats, "") + "\n\n" +
-    "With immense joy and pleasure, we, Mr. & Mrs. Mayuran, cordially invite you" + (many ? " and your family" : "") + " to join us in celebrating the reception of our beloved daughter, Gayathiri and Rohit Reddy.\n\n" +
+    "With immense joy and pleasure, we, Mr. & Mrs. Mayuran, cordially invite you" + (seats > 1 ? " and your family" : "") +
+    " to join us in celebrating the reception of our beloved daughter, Gayathiri and Rohit Reddy.\n\n" +
     "Your gracious presence and blessings would make the celebration even more memorable.\n\n" +
     "Kindly open your invitation and RSVP through the link below:\n\n" +
-    link + "\n\n" +
+    personalLink_(phoneCell) + "\n\n" +
     "With warm regards and love."
   );
 }
-function inviteLink_(r) {
+/** Reminder 1: invite sent, no reply yet. */
+function replyReminderMessage_(family, seats, phoneCell) {
+  var by = colomboToday_() <= LAST_REPLY_DAY_ ? "by " + EVENT.replyBy : "at your earliest convenience";
+  return (
+    "Dear " + greeting_(family, seats, "") + "\n\n" +
+    "This is a gentle reminder from Mr. & Mrs. Mayuran about the reception of our beloved daughter, Gayathiri and Rohit Reddy, on " +
+    EVENT.dateText + " at " + EVENT.timeText.replace(/ onwards$/, "") + ", at " + EVENT.place + ", Colombo.\n\n" +
+    "We would be grateful if you could let us know " + by + " whether you" + (seats > 1 ? " and your family" : "") +
+    " will be able to join us, so that we can make the arrangements. It only takes a minute:\n\n" +
+    personalLink_(phoneCell, "rsvp") + "\n\n" +
+    "With warm regards and love,\nMr. & Mrs. Mayuran"
+  );
+}
+var LAST_REPLY_DAY_ = "2027-01-20"; // EVENT.replyBy as a date
+/** Reminder 2: families coming. */
+function eventReminderMessage_(r) {
+  var people = parseInt(r[COL.People - 1], 10) || 1;
+  var days = daysUntilEvent_();
+  var when = days === 1 ? "tomorrow, " : days >= 2 && days <= 6 ? "this Saturday, " : "on ";
+  var table = String(r[COL.Table - 1] || "").trim().replace(/^table\s*/i, "");
+  return (
+    "Dear " + greeting_(r[COL.Family - 1], people, r[COL["Replied as"] - 1]) + "\n\n" +
+    "We are delighted that you" + (people > 1 ? " and your family" : "") + " will be joining us " + when + EVENT.dateText.replace(/^Saturday, /, "") +
+    ", to celebrate the reception of our beloved daughter, Gayathiri and Rohit Reddy.\n\n" +
+    "Time: " + EVENT.timeText + ", followed by dinner\n" +
+    "Venue: " + EVENT.place + ", " + EVENT.address + "\n" +
+    "Your reply: " + people + (people > 1 ? " guests" : " guest") + "\n" +
+    (table ? "Your table: " + table + "\n" : "") +
+    "Directions: " + EVENT.mapsUrl + "\n\n" +
+    "If your plans have changed and you are no longer able to come, kindly mark \"Not coming\" (or change the number of guests) on your invitation, so that we can adjust the arrangements:\n\n" +
+    personalLink_(r[COL.Phone - 1], "rsvp") + "\n\n" +
+    NO_GIFTS + "\n\n" +
+    "We look forward to seeing you. With warm regards and love,\nMr. & Mrs. Mayuran"
+  );
+}
+/** Reminder 3: thank-you + photos (everyone who said they were coming, so the wording fits all). */
+function thanksMessage_(r) {
+  var people = parseInt(r[COL.People - 1], 10) || 1;
+  return (
+    "Dear " + greeting_(r[COL.Family - 1], people, r[COL["Replied as"] - 1]) + "\n\n" +
+    "Thank you so much for being part of the reception of our beloved daughter, Gayathiri and Rohit Reddy. " +
+    "Your love and blessings made the evening truly special for our family.\n\n" +
+    "If you took any photos at the reception, we would love to see them. You can share them with us privately on the invitation here:\n\n" +
+    EVENT.siteUrl + "/#photos\n\n" +
+    "With heartfelt thanks and love,\nMr. & Mrs. Mayuran"
+  );
+}
+
+/** { label, url } for what is due on this row today, or null. */
+function waDue_(r, stage) {
   var family = String(r[COL.Family - 1] || "").trim();
   if (!family || !digits_(r[COL.Phone - 1])) return null;
-  return (
-    "https://wa.me/" + waNumber_(r[COL.Phone - 1]) + "?text=" +
-    encodeURIComponent(inviteMessage_(family, seatsOf_(r), r[COL.Phone - 1]))
-  );
+  var coming = r[COL.Coming - 1];
+  var sent = r[COL.Sent - 1] === true;
+  var ticked = function (h) { return r[COL[h] - 1] === true; };
+  var text = null, label = "";
+  if (stage === "thanks") {
+    if (coming === "Yes" && !ticked("WA thank-you")) { text = thanksMessage_(r); label = "Thank-you"; }
+  } else if (stage === "event" && coming === "Yes") {
+    if (!ticked("WA event reminder")) { text = eventReminderMessage_(r); label = "Event reminder"; }
+  } else if (stage === "reply" && sent && !coming) {
+    if (!ticked("WA reply reminder")) { text = replyReminderMessage_(family, seatsOf_(r), r[COL.Phone - 1]); label = "Reply reminder"; }
+  } else if (!stage || (!sent && !coming)) {
+    text = inviteMessage_(family, seatsOf_(r), r[COL.Phone - 1]); label = "Invite";
+  }
+  if (!text) return null;
+  return { label: label + " ↗", url: "https://wa.me/" + waNumber_(r[COL.Phone - 1]) + "?text=" + encodeURIComponent(text) };
+}
+function waRich_(due) {
+  var b = SpreadsheetApp.newRichTextValue().setText(due ? due.label : "");
+  return due ? b.setLinkUrl(due.url).build() : b.build();
 }
 function setInviteLink_(sh, row, r) {
-  var url = inviteLink_(r);
-  var cell = sh.getRange(row, COL["Send invite"]);
-  if (!url) return cell.clearContent();
-  cell.setRichTextValue(
-    SpreadsheetApp.newRichTextValue().setText("WhatsApp ↗").setLinkUrl(url).build(),
-  );
+  sh.getRange(row, COL.WhatsApp).setRichTextValue(waRich_(waDue_(r, waStage_())));
 }
-/** Menu item (also run by setup): rebuild every row's WhatsApp link. */
+/** Menu item (also run by setup and every morning): rebuild every row's WhatsApp link. */
 function refreshInviteLinks() {
   var sh = sheet_();
   var data = sh.getDataRange().getValues();
   if (data.length < 2) return;
+  var stage = waStage_();
   var cells = data.slice(1).map(function (r) {
-    var url = inviteLink_(r);
-    var b = SpreadsheetApp.newRichTextValue().setText(url ? "WhatsApp ↗" : "");
-    return [url ? b.setLinkUrl(url).build() : b.build()];
+    return [waRich_(waDue_(r, stage))];
   });
-  sh.getRange(2, COL["Send invite"], cells.length, 1).setRichTextValues(cells);
+  sh.getRange(2, COL.WhatsApp, cells.length, 1).setRichTextValues(cells);
+}
+/** Menu items: show a reminder's links before its date (to test or send early), or go back to by-date. */
+function waShowInvite() { waForce_("invite"); }
+function waShowReply() { waForce_("reply"); }
+function waShowEvent() { waForce_("event"); }
+function waShowThanks() { waForce_("thanks"); }
+function waByDate() { waForce_(""); }
+function waForce_(stage) {
+  var props = PropertiesService.getScriptProperties();
+  if (stage) props.setProperty("WA_STAGE", stage);
+  else props.deleteProperty("WA_STAGE");
+  refreshInviteLinks();
+  var msg = stage ? "WhatsApp column now shows: " + stage + " (until you choose 'by date')." : "WhatsApp column follows the dates again.";
+  try { SpreadsheetApp.getActiveSpreadsheet().toast(msg, "WhatsApp", 8); } catch (e) { Logger.log(msg); }
 }
 
 // ------------------------------------------------------------------ edits in the Sheet
@@ -644,7 +817,8 @@ function onEdit(e) {
   var last = row + e.range.getNumRows() - 1;
   var lastCol = col + e.range.getNumColumns() - 1;
   if (last < 2) return;
-  if (col <= COL.Seats) {
+  if (!(col >= COL.WhatsApp && lastCol <= COL.Status)) {
+    // anything that changes what's due (number, seats, Sent, reply, table, a WA tick): refresh those rows' links
     var top = Math.max(row, 2);
     var vals = sh.getRange(top, 1, last - top + 1, HEADERS.length).getValues();
     for (var i = 0; i < vals.length; i++) setInviteLink_(sh, top + i, vals[i]);
@@ -689,36 +863,101 @@ function tableKey_(v) {
   return String(v == null ? "" : v).trim().toLowerCase().replace(/^table\s*/, "");
 }
 
-// ------------------------------------------------------------------ photos → Drive
+// ------------------------------------------------------------------ photos → Drive (private)
+/**
+ * A guest photo is accepted only if:
+ *   • today (Sri Lanka) is between PHOTOS_FROM and PHOTOS_UNTIL (no uploads before the reception);
+ *   • the phone number sent with it is on the guest list (the site fills it in from their RSVP / invite link);
+ *   • the family hasn't reached PHOTO_LIMIT;
+ *   • it is a real JPEG / PNG / WebP image (checked by its bytes) under 8 MB.
+ * It is saved PRIVATELY in a subfolder per family (easy to find and delete a family's photos), and logged in
+ * the "Photos" tab. Nobody but you can see the folder unless you share it yourself.
+ */
 function savePhoto_(b) {
-  var data = String(b.data || "");
-  var m = data.match(/^data:(image\/(jpeg|png|webp));base64,(.+)$/);
-  if (!m) return { ok: false, error: "bad_image" };
-  var bytes = Utilities.base64Decode(m[3]);
-  if (bytes.length > 8 * 1024 * 1024) return { ok: false, error: "too_big" };
-  var who = clean_(b.name, 60).replace(/[^\w\s.-]/g, "") || "Guest";
-  var stamp = Utilities.formatDate(new Date(), "Asia/Colombo", "yyyy-MM-dd HH.mm.ss");
-  var blob = Utilities.newBlob(
-    bytes,
-    m[1],
-    stamp + " – " + who + "." + (m[2] === "jpeg" ? "jpg" : m[2]),
-  );
-  var folder = folder_();
-  folder.createFile(blob);
-  return { ok: true, folder: folder.getUrl() };
-}
+  var today = colomboToday_();
+  if (today < PHOTOS_FROM) return { ok: false, error: "not_open" };
+  if (today > PHOTOS_UNTIL) return { ok: false, error: "closed" };
+  var phone = normPhone_(b.phone);
+  if (!phone) return { ok: false, error: "phone" };
+  var g = findGuest_(sheet_(), phone);
+  if (!g) {
+    logUnmatched_(phone, clean_(b.name, 80), "Photo upload: number not on the guest list", "(photo)", clean_(b.lang, 5));
+    return { ok: false, error: "not_found" };
+  }
+  var family = displayFamily_(g.r[COL.Family - 1]) || "Guest";
+  var log = photoLog_();
+  var count = log.getDataRange().getValues().filter(function (x) {
+    return String(x[1]) === family;
+  }).length;
+  if (count >= PHOTO_LIMIT) return { ok: false, error: "limit", max: PHOTO_LIMIT };
 
+  var m = String(b.data || "").match(/^data:image\/(jpeg|png|webp);base64,(.+)$/);
+  if (!m) return { ok: false, error: "bad_image" };
+  var bytes = Utilities.base64Decode(m[2]);
+  if (bytes.length > 8 * 1024 * 1024) return { ok: false, error: "too_big" };
+  if (!isImage_(bytes)) return { ok: false, error: "bad_image" };
+
+  var who = clean_(b.name, 60).replace(/^'/, "").replace(/[^\p{L}\p{N}\s.&-]/gu, "").trim();
+  var stamp = Utilities.formatDate(new Date(), "Asia/Colombo", "yyyy-MM-dd HH.mm.ss");
+  var safeFam = family.replace(/[^\p{L}\p{N}\s.&-]/gu, "").trim() || "Guest";
+  var file = familyFolder_(safeFam).createFile(
+    Utilities.newBlob(bytes, "image/" + m[1], stamp + " – " + safeFam + (who ? " – " + who : "") + "." + (m[1] === "jpeg" ? "jpg" : m[1])),
+  );
+  log.appendRow([new Date(), family, phone, who, file.getName(), file.getUrl()]);
+  return { ok: true, count: count + 1, max: PHOTO_LIMIT };
+}
+/** Checks the file really starts like a JPEG, PNG or WebP (not just a renamed file). */
+function isImage_(bytes) {
+  var u = function (i) { return bytes[i] & 255; };
+  if (bytes.length < 12) return false;
+  if (u(0) === 0xff && u(1) === 0xd8 && u(2) === 0xff) return true; // JPEG
+  if (u(0) === 0x89 && u(1) === 0x50 && u(2) === 0x4e && u(3) === 0x47) return true; // PNG
+  return u(0) === 0x52 && u(1) === 0x49 && u(2) === 0x46 && u(3) === 0x46 && u(8) === 0x57 && u(9) === 0x45 && u(10) === 0x42 && u(11) === 0x50; // RIFF…WEBP
+}
+function familyFolder_(name) {
+  var root = folder_();
+  var it = root.getFoldersByName(name);
+  return it.hasNext() ? it.next() : root.createFolder(name);
+}
+/** The "Photos" tab: one row per photo (when, family, number, name typed, file, link). */
+function photoLog_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var t = ss.getSheetByName("Photos");
+  if (t) return t;
+  t = ss.insertSheet("Photos");
+  t.getRange(1, 1, 1, 6).setValues([["Time", "Family", "Phone", "Name typed", "File", "Link (private)"]]).setFontWeight("bold").setBackground("#fcecf1");
+  t.getRange("C:C").setNumberFormat("@");
+  t.setFrozenRows(1);
+  return t;
+}
 function folder_() {
   var id = PropertiesService.getScriptProperties().getProperty("FOLDER_ID");
   if (!id) throw new Error("Run setup first");
   return DriveApp.getFolderById(id);
 }
-function folderUrl_() {
-  try {
-    return folder_().getUrl();
-  } catch (e) {
-    return "";
-  }
+/** Turns off "anyone with the link" on a folder and everything inside it. Returns how many items were changed. */
+function makePrivate_(folder) {
+  var n = 0;
+  var fix = function (item) {
+    if (item.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+      item.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+      n++;
+    }
+  };
+  fix(folder);
+  var files = folder.getFiles();
+  while (files.hasNext()) fix(files.next());
+  var subs = folder.getFolders();
+  while (subs.hasNext()) n += makePrivate_(subs.next());
+  return n;
+}
+/** Menu item: run this NOW on a live site. Makes the photos folder and every photo in it private. */
+function lockPhotos() {
+  var n = makePrivate_(folder_());
+  var msg = "The photos folder is now private (" + n + " item(s) changed). Only you can open it. " +
+    "People you added by name in Drive's Share box still have access: check Share → General access and the people list.";
+  Logger.log(msg);
+  try { SpreadsheetApp.getActiveSpreadsheet().toast(msg, "Photos", 15); } catch (e) { /* run from the editor */ }
 }
 
 // ------------------------------------------------------------------ table finder (QR at the venue)
@@ -867,34 +1106,40 @@ function greeting_(cell, count, typed) {
   return fam + " & Family";
 }
 
-// ------------------------------------------------------------------ reminder email (daily trigger)
+// ------------------------------------------------------------------ reminder + thank-you emails (daily trigger)
 /**
- * Runs every morning (~9 AM, trigger made by `setup`) but sends only ONE reminder per guest:
- * 2 days before the reception (Thursday 18 February), or 1 day before (Friday 19 February) for anyone
- * who replied after that. Only families marked Coming = Yes with a valid email. The date it went is
- * written in "Reminder sent", so nobody gets it twice. Sent from SENDER_EMAIL only.
+ * Runs every morning (~9 AM, trigger made by `setup`):
+ *   • refreshes the WhatsApp column, so the reminder that is due shows up on its date;
+ *   • event reminder email (once per family): from REMIND_FROM_DAYS before (Wed 17 Feb) until
+ *     REMIND_UNTIL_DAYS before (Fri 19 Feb) for families who reply late. Date written in "Reminder email".
+ *   • thank-you email (once per family): the day after (Sun 21 Feb), or up to 3 days later if a run was
+ *     missed. Date written in "Thank-you email".
+ * Only families marked Coming = Yes with a valid email. Reminder 1 (reply reminder) is WhatsApp only:
+ * families who haven't replied haven't given an email. Sent from SENDER_EMAIL only.
  */
 function sendReminders() {
+  try { refreshInviteLinks(); } catch (e) { Logger.log("WhatsApp links not refreshed: " + e); }
   var days = daysUntilEvent_();
-  if (days > REMIND_FROM_DAYS || days < REMIND_UNTIL_DAYS) return;
-  if (!senderOk_()) return;
+  var kind = days <= REMIND_FROM_DAYS && days >= REMIND_UNTIL_DAYS ? "event" : days <= -1 && days >= -3 ? "thanks" : "";
+  if (!kind || !senderOk_()) return;
+  var col = kind === "event" ? COL["Reminder email"] : COL["Thank-you email"];
   var sh = sheet_();
   var data = sh.getDataRange().getValues();
   var sent = 0;
   for (var i = 1; i < data.length; i++) {
     var r = data[i];
     var email = String(r[COL.Email - 1] || "").trim();
-    if (r[COL.Coming - 1] !== "Yes" || !validEmail_(email) || r[COL["Reminder sent"] - 1]) continue;
+    if (r[COL.Coming - 1] !== "Yes" || !validEmail_(email) || r[col - 1]) continue;
     if (MailApp.getRemainingDailyQuota() < 1) break; // Gmail's daily limit: the rest go tomorrow
     try {
-      sendReminderMail_(email, r, days);
-      sh.getRange(i + 1, COL["Reminder sent"]).setValue(new Date());
+      sendMail_(email, kind === "event" ? reminder_(r, days) : thankYou_(r));
+      sh.getRange(i + 1, col).setValue(new Date());
       sent++;
     } catch (e) {
-      Logger.log("Reminder to " + email + " failed: " + e);
+      Logger.log((kind === "event" ? "Reminder" : "Thank-you") + " to " + email + " failed: " + e);
     }
   }
-  Logger.log("Reminders sent: " + sent + " (" + days + " day(s) before)");
+  Logger.log((kind === "event" ? "Event reminders" : "Thank-you emails") + " sent: " + sent);
 }
 
 /** The script must run as SENDER_EMAIL (Gmail always sends as the account running the script). */
@@ -911,89 +1156,139 @@ function senderOk_() {
   return true;
 }
 
-function sendReminderMail_(to, r, days) {
-  var m = reminder_(r, days);
+function sendMail_(to, m) {
   MailApp.sendEmail({ to: to, subject: m.subject, body: m.text, htmlBody: m.html, name: SENDER_NAME, replyTo: SENDER_EMAIL });
+}
+function sendReminderMail_(to, r, days) {
+  sendMail_(to, reminder_(r, days));
 }
 
 /** Whole days from today to the reception, counted on Sri Lanka dates (independent of the project time zone). */
 function daysUntilEvent_() {
-  var key = function (d) {
-    return Utilities.formatDate(d, "Asia/Colombo", "yyyy-MM-dd");
-  };
   var toUtc = function (k) {
     var p = k.split("-");
     return Date.UTC(+p[0], +p[1] - 1, +p[2]);
   };
-  return Math.round((toUtc(key(new Date(EVENT.dateIso))) - toUtc(key(new Date()))) / 86400000);
+  var ev = Utilities.formatDate(new Date(EVENT.dateIso), "Asia/Colombo", "yyyy-MM-dd");
+  return Math.round((toUtc(ev) - toUtc(colomboToday_())) / 86400000);
 }
 
 /**
- * Run by hand to check the reminder is ready: who the script runs as, the daily triggers, Gmail's
- * remaining quota, and how many guests will get it. Sends nothing. (Execution log.)
+ * Run by hand (or from the menu): who the script runs as, the daily triggers, Gmail's quota, which
+ * WhatsApp reminder is on, and how many families each reminder still has to reach. Sends nothing.
  */
 function checkReminders() {
   var me = "";
   try { me = Session.getEffectiveUser().getEmail(); } catch (e) { /* ignore */ }
-  Logger.log(
-    me.toLowerCase() === SENDER_EMAIL.toLowerCase()
-      ? "✓ Emails will be sent from " + SENDER_EMAIL + " (as " + SENDER_NAME + ")."
-      : "✗ This script runs as " + (me || "an unknown account") + ", not " + SENDER_EMAIL + ": reminders will NOT be sent.",
-  );
-  var handlers = ScriptApp.getProjectTriggers().map(function (t) {
-    return t.getHandlerFunction();
+  var log = [];
+  log.push(me.toLowerCase() === SENDER_EMAIL.toLowerCase()
+    ? "✓ Emails will be sent from " + SENDER_EMAIL + " (as " + SENDER_NAME + ")."
+    : "✗ This script runs as " + (me || "an unknown account") + ", not " + SENDER_EMAIL + ": emails will NOT be sent.");
+  var handlers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
+  log.push(handlers.indexOf("sendReminders") >= 0 ? "✓ Daily reminder run is on (about 9 AM)." : "✗ No reminder trigger: run setup once.");
+  log.push(handlers.indexOf("sendDigest") >= 0 ? "✓ Daily summary email to you is on (about " + DIGEST_HOUR + ":00)." : "✗ No summary trigger: run setup once.");
+  log.push("Days until the reception: " + daysUntilEvent_() + ". Emails left today: " + MailApp.getRemainingDailyQuota() + ".");
+  log.push("WhatsApp column shows: " + ({ "": "invites", reply: "1. reply reminders", event: "2. event reminders", thanks: "3. thank-you messages" }[waStage_()]) +
+    (PropertiesService.getScriptProperties().getProperty("WA_STAGE") ? " (chosen from the menu)" : " (by date)") + ".");
+  var data = sheet_().getDataRange().getValues().slice(1);
+  var n = { r1: 0, r2wa: 0, r2mail: 0, r2done: 0, noEmail: 0, r3wa: 0, r3mail: 0, r3done: 0 };
+  data.forEach(function (r) {
+    if (!String(r[COL.Family - 1]).trim()) return;
+    var c = r[COL.Coming - 1];
+    if (!c && r[COL.Sent - 1] === true && r[COL["WA reply reminder"] - 1] !== true) n.r1++;
+    if (c !== "Yes") return;
+    if (r[COL["WA event reminder"] - 1] !== true) n.r2wa++;
+    if (r[COL["WA thank-you"] - 1] !== true) n.r3wa++;
+    if (!validEmail_(r[COL.Email - 1])) { n.noEmail++; return; }
+    if (r[COL["Reminder email"] - 1]) n.r2done++; else n.r2mail++;
+    if (r[COL["Thank-you email"] - 1]) n.r3done++; else n.r3mail++;
   });
-  Logger.log(handlers.indexOf("sendReminders") >= 0 ? "✓ Daily reminder check is on (about 9 AM)." : "✗ No reminder trigger: run setup once.");
-  Logger.log(handlers.indexOf("sendDigest") >= 0 ? "✓ Daily summary email to you is on (about " + DIGEST_HOUR + ":00)." : "✗ No summary trigger: run setup once.");
-  Logger.log("Days until the reception: " + daysUntilEvent_() + ". The reminder goes " + REMIND_FROM_DAYS + " days before (Thu 18 Feb); late replies get it " + REMIND_UNTIL_DAYS + " day before (Fri 19 Feb).");
-  Logger.log("Emails Gmail will still send today: " + MailApp.getRemainingDailyQuota());
-  var data = sheet_().getDataRange().getValues();
-  var due = 0, done = 0, noEmail = 0;
-  for (var i = 1; i < data.length; i++) {
-    var r = data[i];
-    if (r[COL.Coming - 1] !== "Yes") continue;
-    if (!validEmail_(r[COL.Email - 1])) noEmail++;
-    else if (r[COL["Reminder sent"] - 1]) done++;
-    else due++;
-  }
-  Logger.log("Coming with an email: " + due + " will get the reminder, " + done + " already got it.");
-  Logger.log("Coming without an email (remind them on WhatsApp): " + noEmail);
+  log.push("1. Reply reminder (WhatsApp, from " + WA_REPLY_FROM + "): " + n.r1 + " families still to remind.");
+  log.push("2. Event reminder: WhatsApp " + n.r2wa + " still to send · email " + n.r2mail + " due (from " + REMIND_FROM_DAYS + " days before), " + n.r2done + " already sent.");
+  log.push("3. Thank-you (from " + WA_THANKS_FROM + "): WhatsApp " + n.r3wa + " still to send · email " + n.r3mail + " due, " + n.r3done + " already sent.");
+  log.push("Coming without an email (WhatsApp only): " + n.noEmail + ".");
+  log.forEach(function (l) { Logger.log(l); });
+  try { SpreadsheetApp.getUi().alert("Reminders", log.join("\n\n"), SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* run from the editor */ }
 }
 
-/** Run by hand: sends ONE sample reminder (a family of 3 at table 5) to SENDER_EMAIL. */
+function fakeGuest_(people, veg, table) {
+  var f = [];
+  f[COL.Family - 1] = "Thanushan";
+  f[COL.Phone - 1] = "0771234567";
+  f[COL.People - 1] = people;
+  f[COL.Veg - 1] = veg;
+  f[COL["Non-veg"] - 1] = people - veg;
+  f[COL.Table - 1] = table || "";
+  return f;
+}
+/** Run by hand: sends ONE sample event reminder (a family of 3 at table 5) to SENDER_EMAIL. */
 function testReminder() {
   if (!senderOk_()) return;
-  var fake = [];
-  fake[COL.Family - 1] = "Thanushan";
-  fake[COL.People - 1] = 3;
-  fake[COL.Veg - 1] = 2;
-  fake[COL["Non-veg"] - 1] = 1;
-  fake[COL.Table - 1] = "5";
-  sendReminderMail_(SENDER_EMAIL, fake, 2);
+  sendMail_(SENDER_EMAIL, reminder_(fakeGuest_(3, 2, "5"), 3));
   Logger.log("Sample reminder sent to " + SENDER_EMAIL + ".");
 }
-/** Same, for one person (to see the individual wording). */
+/** Same, for one person, as sent the day before (to see the individual wording). */
 function testReminderOnePerson() {
   if (!senderOk_()) return;
-  var fake = [];
-  fake[COL.Family - 1] = "Thanushan";
-  fake[COL.People - 1] = 1;
-  fake[COL.Veg - 1] = 0;
-  fake[COL["Non-veg"] - 1] = 1;
-  sendReminderMail_(SENDER_EMAIL, fake, 1);
+  sendMail_(SENDER_EMAIL, reminder_(fakeGuest_(1, 0), 1));
   Logger.log("Sample reminder (one person) sent to " + SENDER_EMAIL + ".");
 }
+/** Run by hand: sends ONE sample thank-you email to SENDER_EMAIL. */
+function testThankYou() {
+  if (!senderOk_()) return;
+  sendMail_(SENDER_EMAIL, thankYou_(fakeGuest_(3, 2)));
+  Logger.log("Sample thank-you sent to " + SENDER_EMAIL + ".");
+}
+/** Run by hand: logs all four WhatsApp messages for a sample family (nothing is sent). */
+function previewWhatsApp() {
+  var f = fakeGuest_(3, 2, "5");
+  f[COL.Seats - 1] = 3;
+  Logger.log("INVITE\n\n" + inviteMessage_("Thanushan", 3, f[COL.Phone - 1]));
+  Logger.log("1. REPLY REMINDER\n\n" + replyReminderMessage_("Thanushan", 3, f[COL.Phone - 1]));
+  Logger.log("2. EVENT REMINDER\n\n" + eventReminderMessage_(f));
+  Logger.log("3. THANK-YOU\n\n" + thanksMessage_(f));
+}
 
-/** { subject, html, text } for one guest row. Wording follows the WhatsApp invitation. */
+// ---- email design (shared by both emails)
+var MAIL_ = { gold: "#a87a1f", wine: "#5a1d3a", ink: "#4a2233", soft: "#8b6878" };
+function mailBtn_(href, label, solid) {
+  return '<a href="' + esc_(href) + '" style="display:inline-block;margin:6px;padding:12px 22px;border-radius:999px;text-decoration:none;font-size:15px;' +
+    (solid ? "background:#c2477c;color:#ffffff" : "border:1px solid #c2477c;color:#c2477c") + '">' + esc_(label) + "</a>";
+}
+function mailPage_(kicker, inner, footer) {
+  var c = MAIL_;
+  return '<div style="background:#f6efe6;padding:24px 12px">' +
+    '<div style="font-family:Georgia,\'Times New Roman\',serif;color:' + c.ink + ';max-width:560px;margin:0 auto;background:#fffbf6;border:1px solid #e9d2a0;border-radius:18px;overflow:hidden">' +
+    '<div style="height:6px;background:linear-gradient(90deg,#e8a33d,#c2477c,#e8a33d)"></div>' +
+    '<div style="padding:28px 26px 8px;text-align:center">' +
+    '<div style="font-size:12px;letter-spacing:4px;text-transform:uppercase;color:' + c.gold + '">' + esc_(kicker) + "</div>" +
+    '<div style="font-size:30px;color:' + c.wine + ';margin:10px 0 2px">Rohit Reddy &amp; Gayathiri</div>' +
+    '<div style="font-size:15px;font-style:italic;color:' + c.soft + '">Reception · ' + esc_(EVENT.dateText) + "</div>" +
+    '<div style="color:' + c.gold + ';font-size:18px;margin:14px 0 0">❦</div></div>' +
+    inner +
+    '<div style="padding:12px 20px;border-top:1px solid #f0e2c4;text-align:center;font-size:12px;color:' + c.soft + '">' + esc_(footer) + "</div>" +
+    "</div></div>";
+}
+function mailParas_(paras) {
+  return '<div style="padding:8px 28px 4px;font-size:17px;line-height:1.6">' +
+    paras.map(function (p) { return "<p>" + esc_(p) + "</p>"; }).join("") + "</div>";
+}
+function mailSign_(closing) {
+  var c = MAIL_;
+  return '<div style="padding:18px 28px 26px;font-size:16px;line-height:1.6">' + esc_(closing) + ',<br><b style="color:' + c.wine + '">' + esc_(SENDER_NAME) + "</b><br>" +
+    '<span style="font-size:14px;color:' + c.soft + '">' + esc_(EVENT.hosts) + "</span></div>";
+}
+
+/** Reminder 2 email: { subject, html, text } for one guest row. */
 function reminder_(r, days) {
   var people = parseInt(r[COL.People - 1], 10) || 1;
   var veg = parseInt(r[COL.Veg - 1], 10) || 0;
   var nonveg = r[COL["Non-veg"] - 1] === "" || r[COL["Non-veg"] - 1] == null ? people - veg : parseInt(r[COL["Non-veg"] - 1], 10) || 0;
   var many = people > 1;
   var who = greeting_(r[COL.Family - 1], people, r[COL["Replied as"] - 1]);
-  var when = days === 1 ? "tomorrow" : days === 2 ? "this Saturday" : "on " + EVENT.dateText;
-  var kicker = days === 1 ? "See you tomorrow" : days === 2 ? "See you this Saturday" : "See you soon";
-  var you = many ? "you and your family" : "you";
+  var soon = days >= 2 && days <= 6;
+  var when = days === 1 ? "tomorrow" : soon ? "this Saturday" : "on " + EVENT.dateText;
+  var kicker = days === 1 ? "See you tomorrow" : soon ? "See you this Saturday" : "See you soon";
   var food = many
     ? [veg ? veg + " vegetarian" : "", nonveg ? nonveg + " non-vegetarian" : ""].filter(String).join(", ")
     : veg ? "vegetarian" : "non-vegetarian";
@@ -1002,70 +1297,69 @@ function reminder_(r, days) {
   var tableLine = table
     ? "Your table: " + table + " (you can also scan the QR code at the entrance)"
     : "Your table: please scan the QR code at the entrance to find it";
-  var subject = (days === 1 ? "See you tomorrow!" : "See you this Saturday!") + " Reception of Rohit Reddy & Gayathiri";
+  var link = personalLink_(r[COL.Phone - 1], "rsvp");
+  var subject = (days === 1 ? "See you tomorrow!" : soon ? "See you this Saturday!" : "See you soon!") + " Reception of Rohit Reddy & Gayathiri";
 
-  var p1 = "With immense joy and pleasure, we, Mr. & Mrs. Mayuran, look forward to welcoming " + you +
+  var p1 = "With immense joy and pleasure, we, Mr. & Mrs. Mayuran, look forward to welcoming " + (many ? "you and your family" : "you") +
     " " + when + " as we celebrate the reception of our beloved daughter, Gayathiri and Rohit Reddy.";
   var p2 = "Your gracious presence and blessings will make the celebration even more memorable. Here is everything you need for the evening:";
-  var p3 = "If your plans have changed, please let us know as soon as possible by updating your RSVP on the invitation, or call us:";
+  var p3 = "If your plans have changed and you are no longer able to come, kindly mark \"Not coming\" on your invitation (or change the number of guests), so that we can adjust the arrangements. You are also welcome to call us:";
 
-  // ---- plain text (shown by email apps that don't display HTML)
   var text =
-    "Dear " + who + ",\n\n" + p1 + " ❤️\n\n" + p2 + "\n\n" +
+    "Dear " + who + ",\n\n" + p1 + "\n\n" + p2 + "\n\n" +
     "Date: " + EVENT.dateText + "\n" +
     "Time: " + EVENT.timeText + ", followed by dinner\n" +
     "Venue: " + EVENT.place + ", " + EVENT.address + "\n" +
     "Your reply: " + guests + "\n" +
     tableLine + "\n\n" +
     "Directions: " + EVENT.mapsUrl + "\n" +
-    "Invitation: " + EVENT.siteUrl + "\n\n" +
+    "Update your reply: " + link + "\n\n" +
     p3 + "\n" + EVENT.contacts.map(function (c) { return c[0] + " – " + c[1]; }).join("\n") + "\n\n" +
     NO_GIFTS + "\n\n" +
     "With warm regards and love,\n" + SENDER_NAME + "\n" + EVENT.hosts;
 
-  // ---- HTML
-  var gold = "#a87a1f", wine = "#5a1d3a", ink = "#4a2233", soft = "#8b6878";
+  var c = MAIL_;
   var row = function (icon, label, value) {
     return '<tr><td style="padding:8px 10px 8px 0;vertical-align:top;font-size:20px;width:30px">' + icon + "</td>" +
-      '<td style="padding:8px 0;vertical-align:top"><div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:' + gold + '">' + label + "</div>" +
-      '<div style="font-size:17px;line-height:1.45;color:' + ink + '">' + value + "</div></td></tr>";
+      '<td style="padding:8px 0;vertical-align:top"><div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:' + c.gold + '">' + label + "</div>" +
+      '<div style="font-size:17px;line-height:1.45;color:' + c.ink + '">' + value + "</div></td></tr>";
   };
-  var btn = function (href, label, solid) {
-    return '<a href="' + href + '" style="display:inline-block;margin:6px;padding:12px 22px;border-radius:999px;text-decoration:none;font-size:15px;' +
-      (solid ? "background:#c2477c;color:#ffffff" : "border:1px solid #c2477c;color:#c2477c") + '">' + label + "</a>";
-  };
-  var html =
-    '<div style="background:#f6efe6;padding:24px 12px">' +
-    '<div style="font-family:Georgia,\'Times New Roman\',serif;color:' + ink + ';max-width:560px;margin:0 auto;background:#fffbf6;border:1px solid #e9d2a0;border-radius:18px;overflow:hidden">' +
-    '<div style="height:6px;background:linear-gradient(90deg,#e8a33d,#c2477c,#e8a33d)"></div>' +
-    '<div style="padding:28px 26px 8px;text-align:center">' +
-    '<div style="font-size:12px;letter-spacing:4px;text-transform:uppercase;color:' + gold + '">' + kicker + "</div>" +
-    '<div style="font-size:30px;color:' + wine + ';margin:10px 0 2px">Rohit Reddy &amp; Gayathiri</div>' +
-    '<div style="font-size:15px;font-style:italic;color:' + soft + '">Reception · ' + EVENT.dateText + "</div>" +
-    '<div style="color:' + gold + ';font-size:18px;margin:14px 0 0">❦</div></div>' +
-    '<div style="padding:8px 28px 4px;font-size:17px;line-height:1.6">' +
-    "<p>Dear " + esc_(who) + ",</p>" +
-    "<p>" + esc_(p1) + " ❤️</p>" +
-    "<p>" + esc_(p2) + "</p></div>" +
+  var html = mailPage_(kicker,
+    mailParas_(["Dear " + who + ",", p1, p2]) +
     '<div style="margin:6px 22px 14px;padding:10px 18px;background:#ffffff;border:1px solid #f0e2c4;border-radius:14px">' +
     '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse">' +
-    row("📅", "Date", EVENT.dateText) +
-    row("🕕", "Time", EVENT.timeText + ", followed by dinner") +
+    row("📅", "Date", esc_(EVENT.dateText)) +
+    row("🕕", "Time", esc_(EVENT.timeText) + ", followed by dinner") +
     row("📍", "Venue", esc_(EVENT.place) + "<br>" + esc_(EVENT.address)) +
     row("👥", "Your reply", esc_(guests)) +
-    row("🪑", "Your table", table ? "<b>" + esc_(table) + "</b><br><span style=\"font-size:14px;color:" + soft + "\">You can also scan the QR code at the entrance.</span>" : "Please scan the QR code at the entrance to find your table.") +
+    row("🪑", "Your table", table ? "<b>" + esc_(table) + "</b><br><span style=\"font-size:14px;color:" + c.soft + "\">You can also scan the QR code at the entrance.</span>" : "Please scan the QR code at the entrance to find your table.") +
     "</table></div>" +
-    '<div style="text-align:center;padding:2px 16px 10px">' + btn(EVENT.mapsUrl, "Get directions", true) + btn(EVENT.siteUrl, "Open the invitation", false) + "</div>" +
-    '<div style="padding:4px 28px 0;font-size:15px;line-height:1.6;color:' + ink + '"><p>' + esc_(p3) + "</p>" +
-    '<p style="margin-top:-6px">' + EVENT.contacts.map(function (c) {
-      return esc_(c[0]) + ' – <a href="tel:' + c[1].replace(/\s/g, "") + '" style="color:#c2477c;text-decoration:none">' + esc_(c[1]) + "</a>";
+    '<div style="text-align:center;padding:2px 16px 10px">' + mailBtn_(EVENT.mapsUrl, "Get directions", true) + mailBtn_(link, "Update my reply", false) + "</div>" +
+    '<div style="padding:4px 28px 0;font-size:15px;line-height:1.6;color:' + c.ink + '"><p>' + esc_(p3) + "</p>" +
+    '<p style="margin-top:-6px">' + EVENT.contacts.map(function (x) {
+      return esc_(x[0]) + ' – <a href="tel:' + x[1].replace(/\s/g, "") + '" style="color:#c2477c;text-decoration:none">' + esc_(x[1]) + "</a>";
     }).join("<br>") + "</p></div>" +
-    '<div style="margin:10px 22px 0;padding:12px 16px;background:#fff3e3;border-radius:12px;text-align:center;font-style:italic;color:' + wine + ';font-size:15px">🙏 ' + esc_(NO_GIFTS) + "</div>" +
-    '<div style="padding:18px 28px 26px;font-size:16px;line-height:1.6">With warm regards and love,<br><b style="color:' + wine + '">' + esc_(SENDER_NAME) + "</b><br>" +
-    '<span style="font-size:14px;color:' + soft + '">' + esc_(EVENT.hosts) + "</span></div>" +
-    '<div style="padding:12px 20px;border-top:1px solid #f0e2c4;text-align:center;font-size:12px;color:' + soft + '">You are receiving this because you replied to our invitation with this email address.</div>' +
-    "</div></div>";
+    '<div style="margin:10px 22px 0;padding:12px 16px;background:#fff3e3;border-radius:12px;text-align:center;font-style:italic;color:' + c.wine + ';font-size:15px">🙏 ' + esc_(NO_GIFTS) + "</div>" +
+    mailSign_("With warm regards and love"),
+    "You are receiving this because you replied to our invitation with this email address.");
   return { subject: subject, html: html, text: text };
+}
+
+/** Reminder 3 email: thank-you + photo upload. Goes to everyone who said they were coming. */
+function thankYou_(r) {
+  var people = parseInt(r[COL.People - 1], 10) || 1;
+  var who = greeting_(r[COL.Family - 1], people, r[COL["Replied as"] - 1]);
+  var photos = EVENT.siteUrl + "/#photos";
+  var p1 = "Thank you so much for being part of the reception of our beloved daughter, Gayathiri and Rohit Reddy. Your love and blessings made the evening truly special for our family.";
+  var p2 = "If you took any photos at the reception, we would love to see them. You can share them with us on the invitation; they come privately to our family and are not shown to other guests.";
+  var text = "Dear " + who + ",\n\n" + p1 + "\n\n" + p2 + "\n\nUpload photos: " + photos + "\n\n" +
+    "With heartfelt thanks and love,\n" + SENDER_NAME + "\n" + EVENT.hosts;
+  var html = mailPage_("Thank you",
+    mailParas_(["Dear " + who + ",", p1, p2]) +
+    '<div style="text-align:center;padding:4px 16px 6px">' + mailBtn_(photos, "Upload photos", true) + "</div>" +
+    mailSign_("With heartfelt thanks and love"),
+    "You are receiving this because you replied to our invitation with this email address.");
+  return { subject: "Thank you for celebrating with us! Rohit Reddy & Gayathiri", html: html, text: text };
 }
 
 // ------------------------------------------------------------------ phone & email checks (same rules as src/lib/phone.js)

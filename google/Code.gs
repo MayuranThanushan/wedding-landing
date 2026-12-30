@@ -12,7 +12,8 @@
  *               nothing is lost; call them back). Families are matched by phone number only.
  *   RSVPs     – (sites that were live before the guest list) the old replies tab. It is only ever READ:
  *               `importOldRsvps` copies those families into Guests.
- *   Summary   – totals for you and the caterer.
+ *   Summary   – invites, coming (veg / non-veg), not coming, no reply, and seats left in the hall,
+ *               in families and in seats.
  * Reminder emails go to guests automatically, you get one summary email each evening, and guest
  * photos are saved into a Google Drive folder.
  *
@@ -45,6 +46,7 @@ var FINAL_COUNT_FROM = "2027-02-17"; // final numbers to the caterer: from this 
 var REPLIES_CLOSE_ON = "2027-02-20"; // the reception day: from this date the online form is closed ("please call us")
 var LOCK_INCREASES_FROM = "2027-01-30"; // from this Sri Lanka date, families who already replied can't add people (they can still reduce or cancel)
 var DEFAULT_SEATS = 2; // used when a family's Seats cell is left empty
+var VENUE_SEATS = 175; // how many guests the hall holds (Summary tab: seats still free to fill)
 // Three reminders (WhatsApp tap-to-send links in the Sheet; emails go automatically at ~9 AM):
 //   1. Reply reminder – families who haven't replied yet. WhatsApp only, from this date:
 var WA_REPLY_FROM = "2027-01-16";
@@ -232,32 +234,6 @@ function setup() {
   um.getRange("A:A").setNumberFormat("@");
   um.setFrozenRows(1);
 
-  // Summary
-  var sum = ss.getSheetByName("Summary") || ss.insertSheet("Summary", 3);
-  sum.clear();
-  var F = "Guests!F2:F";
-  var lines = [
-    ["Reception summary", ""],
-    ["Families on the guest list", "=COUNTA(Guests!A2:A)"],
-    ["Seats offered", "=SUM(Guests!C2:C)"],
-    ["Invites not sent yet", '=COUNTIF(' + F + ',"' + STATUS.notSent + '")'],
-    ["Sent, waiting for a reply", '=COUNTIF(' + F + ',"' + STATUS.waiting + '")'],
-    ["Families coming", '=COUNTIF(' + F + ',"' + STATUS.coming + '")'],
-    ["Families not coming", '=COUNTIF(' + F + ',"' + STATUS.notComing + '")'],
-    ["Guests coming (confirmed)", '=SUMIF(Guests!I2:I,"Yes",Guests!J2:J)'],
-    ["Vegetarian meals", '=SUMIF(Guests!I2:I,"Yes",Guests!K2:K)'],
-    ["Non-vegetarian meals", '=SUMIF(Guests!I2:I,"Yes",Guests!L2:L)'],
-    ["Seats held for families yet to reply", '=SUMIFS(Guests!C2:C,Guests!A2:A,"<>",Guests!I2:I,"")'],
-    ["Guests coming without a table", '=SUMIFS(Guests!J2:J,Guests!I2:I,"Yes",Guests!G2:G,"")'],
-    ["Table seats in total", "=SUM(Tables!B2:B)"],
-    ["Tables over capacity", '=COUNTIF(Tables!D2:D,"<0")'],
-    ["Replies not matched to the guest list", "=COUNTA(Unmatched!A2:A)"],
-    ["Photos folder", ""],
-  ];
-  sum.getRange(1, 1, lines.length, 2).setValues(lines);
-  sum.getRange("A1").setFontWeight("bold").setFontSize(14);
-  sum.setColumnWidth(1, 280);
-
   // Drive folder for guest photos (anyone with the link can view)
   var props = PropertiesService.getScriptProperties();
   var folderId = props.getProperty("FOLDER_ID");
@@ -272,7 +248,7 @@ function setup() {
     props.setProperty("FOLDER_ID", folder.getId());
   }
   makePrivate_(folder); // guests' photos are never public
-  sum.getRange(lines.length, 2).setValue(folder.getUrl());
+  buildSummary_(folder.getUrl());
   photoLog_();
 
   // Daily triggers: guest reminders ~9 AM, your summary email ~8 PM
@@ -308,11 +284,134 @@ function onOpen() {
         .addItem("2. Event reminders (from 17 Feb)", "waShowEvent")
         .addItem("3. Thank-you messages (from 21 Feb)", "waShowThanks"),
     )
+    .addItem("Rebuild the Summary tab", "rebuildSummary")
     .addItem("Email me today's summary now", "sendDigestNow")
     .addItem("Make the photos folder private", "lockPhotos")
     .addItem("Check reminders (sends nothing)", "checkReminders")
     .addItem("Copy replies from the old RSVPs tab", "importOldRsvps")
     .addToUi();
+}
+
+// ------------------------------------------------------------------ Summary tab
+/** Menu: redraws the Summary tab. Only the Summary tab changes; it holds formulas that read Guests. */
+function rebuildSummary() {
+  var id = PropertiesService.getScriptProperties().getProperty("FOLDER_ID");
+  var url = "";
+  try {
+    url = id ? DriveApp.getFolderById(id).getUrl() : "";
+  } catch (e) {}
+  buildSummary_(url);
+}
+
+/**
+ * The Summary tab: invites, replies (coming → veg / non-veg) and seats left in the hall, each as families
+ * and as seats. Live formulas on the Guests tab, so it updates by itself as replies come in.
+ */
+function buildSummary_(photosUrl) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sum = ss.getSheetByName("Summary") || ss.insertSheet("Summary", 3);
+  sum.getRange(1, 1, sum.getMaxRows(), sum.getMaxColumns()).breakApart();
+  sum.clear();
+  sum.setConditionalFormatRules([]);
+
+  var F = "Guests!$F$2:$F";
+  var seats = // a family's invited seats; empty or invalid cells count as DEFAULT_SEATS, like the website
+    "IF(ISNUMBER(Guests!$C$2:$C),IF(Guests!$C$2:$C>=1,Guests!$C$2:$C," + DEFAULT_SEATS + ")," + DEFAULT_SEATS + ")";
+  var fam = function (s) { return '=COUNTIF(' + F + ',"' + s + '")'; };
+  var seatsOf = function (s) { return '=ARRAYFORMULA(SUMPRODUCT((' + F + '="' + s + '")*' + seats + "))"; };
+  var people = function (col) { return '=SUMIFS(Guests!$' + col + '$2:$' + col + "," + F + ',"' + STATUS.coming + '")'; };
+
+  //            label                         families                  seats / people                 hint
+  var rows = [
+    ["Reception summary", "", "", ""], // 1
+    ["Updates by itself as families reply. The hall holds " + VENUE_SEATS + " seats.", "", "", ""], // 2
+    ["", "", "", ""], // 3
+    ["INVITES", "Families", "Seats", ""], // 4
+    ["Invites sent", '=COUNTIFS(Guests!$A$2:$A,"<>",' + F + ',"<>' + STATUS.notSent + '")',
+      '=ARRAYFORMULA(SUMPRODUCT((Guests!$A$2:$A<>"")*(' + F + '<>"' + STATUS.notSent + '")*' + seats + "))",
+      "Seats offered in those invites"], // 5
+    ["Not sent yet", fam(STATUS.notSent), seatsOf(STATUS.notSent), "On the guest list, invite not sent"], // 6
+    ["", "", "", ""], // 7
+    ["REPLIES", "Families", "Seats", ""], // 8
+    ["Coming", fam(STATUS.coming), people("J"), "People confirmed"], // 9
+    ["      Vegetarian", "", people("K"), "Meals"], // 10
+    ["      Non-vegetarian", "", people("L"), "Meals"], // 11
+    ["Not coming", fam(STATUS.notComing), seatsOf(STATUS.notComing), "Seats they gave back"], // 12
+    ["No reply yet", fam(STATUS.waiting), seatsOf(STATUS.waiting), "Seats kept for them until they reply"], // 13
+    ["", "", "", ""], // 14
+    ["SEATS IN THE HALL", "", "Seats", ""], // 15
+    ["Hall capacity", "", VENUE_SEATS, ""], // 16
+    ["Taken by guests coming", "", "=D9", ""], // 17
+    ["Kept for families yet to reply", "", "=D13", ""], // 18
+    ["Seats free to fill", "", "=D16-D17-D18", "You can still invite this many people"], // 19
+    ["", "", "", ""], // 20 bar
+    ["", "", "", ""], // 21
+    [photosUrl ? "Guest photos folder (private)" : "", "", "", photosUrl || ""], // 22
+  ];
+  sum.getRange(1, 2, rows.length, 4).setValues(rows);
+
+  // Layout
+  sum.setHiddenGridlines(true);
+  sum.setColumnWidth(1, 24);
+  sum.setColumnWidth(2, 280);
+  sum.setColumnWidth(3, 110);
+  sum.setColumnWidth(4, 110);
+  sum.setColumnWidth(5, 290);
+  sum.getRange(1, 2, rows.length, 4).setFontFamily("Arial").setFontSize(11).setVerticalAlignment("middle");
+  sum.setRowHeights(1, rows.length, 30);
+  sum.getRange("C4:D22").setHorizontalAlignment("center").setNumberFormat("0");
+  sum.getRange("E4:E22").setFontColor("#777777").setFontStyle("italic").setFontSize(10);
+
+  sum.getRange("B1:E1").merge().setFontSize(20).setFontWeight("bold").setFontColor("#7a1f3d");
+  sum.setRowHeight(1, 44);
+  sum.getRange("B2:E2").merge().setFontColor("#777777").setFontStyle("italic");
+
+  // Section headers
+  ["B4:E4", "B8:E8", "B15:E15"].forEach(function (a) {
+    sum.getRange(a).setBackground("#7a1f3d").setFontColor("#ffffff").setFontWeight("bold").setFontSize(10);
+  });
+  var band = function (from, to, bg, fg, bold) { // label + numbers coloured; hint (column E) stays grey
+    sum.getRange("B" + from + ":E" + to).setBackground(bg);
+    sum.getRange("B" + from + ":D" + to).setFontColor(fg).setFontWeight(bold ? "bold" : "normal");
+  };
+  band(5, 5, "#e3edfb", "#1f4e8c", true); // invites sent: blue
+  band(6, 6, "#f3f3f3", "#777777", false); // not sent: light grey
+  band(9, 9, "#d9f2df", "#1d6b34", true); // coming: green
+  band(10, 11, "#effaf2", "#1d6b34", false); // veg / non-veg: pale green
+  band(12, 12, "#eeeeee", "#555555", true); // not coming: grey
+  band(13, 13, "#fff1cc", "#8a5a00", true); // no reply yet: amber
+  band(16, 18, "#fafafa", "#333333", false);
+  sum.getRange("C5:D18").setFontSize(13);
+
+  // The answer: seats free. Green, or red "over by …" when more are coming/kept than the hall holds.
+  var f19 = sum.getRange("B19:D19").setFontWeight("bold").setFontSize(13);
+  sum.getRange("D19").setFontSize(18).setNumberFormat('0;"over by "0;0');
+  sum.setRowHeight(19, 44);
+  sum.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule()
+      .whenFormulaSatisfied("=$D$19<0").setBackground("#fde0e0").setFontColor("#9b1030").setRanges([f19]).build(),
+    SpreadsheetApp.newConditionalFormatRule()
+      .whenFormulaSatisfied("=$D$19>=0").setBackground("#d9f2df").setFontColor("#1d6b34").setRanges([f19]).build(),
+  ]);
+  sum.getRange("B19:E19").setBorder(true, true, true, true, false, false, "#7a1f3d", SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
+
+  // Bar: how full the hall is (green = coming, amber = kept for no reply, empty = free)
+  sum.getRange("B20:D20").merge();
+  sum.getRange("B20").setFormula(
+    '=SPARKLINE({D17,D18},{"charttype","bar";"max",MAX(D16,D17+D18);"color1","#2e9e57";"color2","#e8a317"})');
+  sum.getRange("E20").setValue("Green: coming · Amber: kept for no reply · Empty: free");
+  sum.setRowHeight(20, 26);
+
+  // Light dividers between rows
+  [[5, 6], [9, 13], [16, 18]].forEach(function (x) {
+    sum.getRange(x[0], 2, x[1] - x[0] + 1, 4)
+      .setBorder(null, null, true, null, null, true, "#dddddd", SpreadsheetApp.BorderStyle.SOLID);
+  });
+
+  if (photosUrl) {
+    sum.getRange("B22:E22").setFontColor("#999999").setFontSize(9).setFontStyle("normal");
+    sum.getRange("E22").setHorizontalAlignment("left");
+  }
 }
 
 // ------------------------------------------------------------------ web app entry points

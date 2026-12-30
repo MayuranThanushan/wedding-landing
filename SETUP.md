@@ -58,7 +58,7 @@ Do these in order. Until step 5 the live site keeps working exactly as it does n
    - "Unsafe" only means Google hasn't reviewed this small script. It is yours and only touches this Sheet, your Drive folder and your Gmail.
 3. When it finishes:
    - **Sheet:** has **Guests**, **Tables**, **Unmatched** and **Summary** tabs, and a **Reception** menu (reload the Sheet once to see it).
-   - **Drive:** has a **private** folder **Rohit & Gayathiri – Reception photos**. Its link is in **Summary → Photos folder** (only you can open it).
+   - **Drive:** has a **private** folder **Rohit & Gayathiri – Reception photos**. Its link is at the bottom of **Summary** (only you can open it).
    - **Email:** each evening around 8 PM you'll get one summary email listing new replies, changes and unknown numbers. It goes to the Google account you ran setup with, and only on days with something new.
 
 ## 2b. Fill in the guest list and tables
@@ -123,7 +123,7 @@ Then go to **Deployments → ⋯ → Redeploy**.
 
 1. In **Guests**, click a family's **WhatsApp ↗** link. WhatsApp opens with your invitation message, starting "Dear *Family*". Its link already has their phone number in it, so they don't have to type it. They see their seats when they open the RSVP. To send the plain site link instead, set `INVITE_LINK_WITH_PHONE = false` at the top of the invite section in Code.gs.
 2. Press send, then tick that row's **Sent** box. **Status** goes from red **Not sent** to amber **Sent – no reply**, then green **Coming** or grey **Not coming** when they answer.
-3. Filter or sort by **Status** to see who still needs the invite and who to follow up. **Summary** shows the counts.
+3. Filter or sort by **Status** to see who still needs the invite and who to follow up. **Summary** shows, in families and in seats: invites sent, coming (with veg / non-veg), not coming, no reply yet, and how many of the hall's 175 seats (`VENUE_SEATS`) are still free to fill. It updates by itself; to redraw it after changing Code.gs, use **Reception → Rebuild the Summary tab**.
 
 If you change a family's name, phone or seats, the link updates by itself. **Reception → Refresh WhatsApp links** rebuilds them all.
 
@@ -158,11 +158,11 @@ Replies show up in the Sheet as they come in. **File → Download → Microsoft 
 
 ## 8. Before the reception
 
-1. **Tables:** fill the **Table** column (you can start any time, even before families reply). **Summary** shows guests without a table, and **Tables** shows free seats. If a family's reply makes a table go over, it turns red and is listed in the evening email.
+1. **Tables:** fill the **Table** column (you can start any time, even before families reply). **Tables** shows used and free seats per table. If a family's reply makes a table go over, it turns red and is listed in the evening email.
 2. **Print the poster:** open `https://rohit-gayathiri.vercel.app/poster` and click **Print**. Place it at the entrance. Guests scan it, type their family name or phone number, and see their own table number (never other families' names).
    - Searching needs **5 or more letters** to match part of a name. **3–4 letters** only find an exact whole word (`Rao`), so a short guess like `kum` lists nobody.
    - Phone numbers work from 6 digits, in any form (`077 123`, `0771234567`, `+94 77…`).
-3. **Caterer:** **Summary** shows total guests and the vegetarian and non-vegetarian counts.
+3. **Caterer:** **Summary** shows total guests coming and the vegetarian and non-vegetarian counts.
 4. **Reminders.** There are three, and each goes by **WhatsApp** (you tap to send) and, where the guest gave one, by **email** (automatic):
 
    | | When | Who | WhatsApp | Email |
@@ -205,7 +205,7 @@ Replies show up in the Sheet as they come in. **File → Download → Microsoft 
 | Reply isn't saved in the Sheet | Run **setup** again, then redeploy the web app as a **New version** (step 3 note).                                             |
 | "We couldn't find this number" for an invited family | Find their attempt in **Unmatched**, then add that number to the family's **Phone** cell, after a comma. |
 | A family needs more seats     | Change their **Seats**. They can then reply again with the higher number (even after 30 January).                            |
-| Photos don't arrive           | Check the dates (`PHOTOS_FROM` / `PHOTOS_UNTIL`), that the guest used a number from the guest list (failed tries are in **Unmatched**), and that **Summary → Photos folder** has a link. Photos only, no videos; 150 per family (`PHOTO_LIMIT`). |
+| Photos don't arrive           | Check the dates (`PHOTOS_FROM` / `PHOTOS_UNTIL`), that the guest used a number from the guest list (failed tries are in **Unmatched**), and that the bottom of **Summary** has the photos-folder link. Photos only, no videos; 150 per family (`PHOTO_LIMIT`). |
 | Reminder emails didn't send   | In Apps Script, open **Triggers** (⏰ icon) and check there's a daily `sendReminders` trigger. Running **setup** recreates it. Run **checkReminders** and read the Execution log. |
 | The same family replied twice | All numbers in a family's **Phone** cell lead to the same row, so a second reply updates it.                                   |
 | Upgrading from the old **RSVPs** tab | It's no longer used. Copy those families into **Guests** (with Seats), then delete the old tab.                       |
